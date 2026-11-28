@@ -1253,6 +1253,38 @@ check behind a landing no note is ever grounded, every note is shown to the body
 and a failure never reaches memory. The same three rounds with a verify line are the next
 screen ([roadmap](roadmap.md#next-a-memory-that-pays)).
 
+### Memory, with a verify line and a kept checkout
+
+Run on 28 November with Claude Haiku 5.5 on sqlglot's ten fixes, each bar written before its runs
+(the record of screens: `memory-rounds-verify-line-haiku`, `deferred-grounding-carried-tree`,
+`memory-kept-checkout-haiku`).
+
+- **With a verify line, still nothing was grounded.** The three rounds stopped at their lever
+  after ten runs: 22 notes, none grounded. Every claim cited a test its own session had just
+  written, and the checked route refuses a test its author just wrote; the verify line runs the
+  whole suite and names no test.
+- **So grounding waits for the next session** ([deferred grounding](07-memory.md)): a claim on a
+  test its session wrote is held, and a later gate grounds it while the test stands unchanged.
+  On ten sessions with the code carried, 6 of the 7 notes held were grounded by the next one.
+- **Then the same task, three times in a row,** each session from the task's own starter (so the
+  hidden tests judge it), with the tests the session before wrote laid back, as a checkout keeps
+  them. Memory carried (M) against the tests alone (T), three chains each, 180 runs, $3.52.
+  Memory was now grounded: 30 notes grounded by the next session, 65 at once, 56 shown as
+  grounded in third sessions' asks.
+
+| Session | Passes, memory / tests alone | Calls, memory against tests alone | Dollars |
+|---|---|---|---|
+| 1 (no memory yet in either) | 29 / 29 of 30 | 92% | 87% |
+| 2 | 30 / 29 | 111% | 124% |
+| 3 | 29 / 30 | 94% | 106% |
+
+**Not shown.** The bar asked for 90% of the calls in the third session, with fewer calls on 6
+of the 10 tasks; memory took 94%, fewer on 5. The first session, where neither arm has any memory
+yet, stood at 92% by itself: at 30 runs this setup moves about 8% by chance, so no smaller effect
+can be read from it. What holds: grounded memory costs no passes, and the second session still
+pays for what was held but not yet grounded (11% more calls, 24% more dollars). Memory has still
+not been shown to pay on work that already passes.
+
 ### Memory, told it was wrong
 
 The campaign above showed that memory could not learn from a mistake: nothing told it one had
