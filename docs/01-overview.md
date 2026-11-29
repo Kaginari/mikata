@@ -136,8 +136,8 @@ anything changes, and runs every line when the answer lands
 lines from a plain ask (`models.reader` in your config). Read what it writes: the harness holds
 whatever the list says.
 
-On our bench, the list is what makes the difference: on the asks we fail most, stated as prose, a
-held list turned 1 pass in 6 into 6 in 6 ([the bench](archive/bench-2026-11.md#the-list-held)).
+On our bench, the list is what makes the difference: on four asks stated as prose, a list a
+reader model wrote took Mikata from 6 passes in 12 to 10 ([the bench](bench.md#in-plain-words)).
 
 **Ask with examples.** One example of what must change and one of what must not is worth more than
 a paragraph: on our bench, an ask with examples passed 4 times in 4, the same ask in prose 4 times

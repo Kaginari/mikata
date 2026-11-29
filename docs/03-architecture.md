@@ -2208,9 +2208,9 @@ starts and asks at fixed points of the loop.
 
 - **`[units]`** switches native units by id: `memory = false`. The default is every unit on but
   `plan` and `plan_lite`, which a session asks for by name (`plan = true`, `--units +plan`), so a
-  file that names none changes nothing. The plan went off by default after stage 13
-  (2026-11-25): on qwen's prose asks it passed 3 of 12 where no plan passed 5, and with Claude
-  Haiku 5.5 every arm passed 18 of 18, the plan at 118% of no plan's calls. The human's global file may switch a unit either way. A
+  file that names none changes nothing. The plan is off by default because it earned no pass and
+  cost more calls ([the bench](archive/bench-2026-11.md#the-plan-measured-again)). The human's
+  global file may switch a unit either way. A
   world's file, tracked or local, may only switch a unit off: `true` there is a hole that says so.
   Even off, a world's switch counts only for a unit whose own manifest says switching it off
   tightens what the body faces (the loop checks that, not the configuration): a repository can
