@@ -153,7 +153,7 @@ the same ask as one paragraph of prose, 4 times in 8. The failure is a misreadin
 its own reading of the ask into its checks, they pass, and it answers done. Four lines added to the
 prompt did not help (2 of 8), so the next try changes what the body does, not what it is told.
 
-A second head does not close it either ([the bench](bench.md#what-did-not-help)): three runs and a
+A second head does not close it either ([the bench](archive/bench-2026-11.md#what-did-not-help)): three runs and a
 picker, a model settling their disagreements, and a model auditing what one run changed all
 missed the bars we wrote for them. Two things held. By code alone, the list of what a body's own
 commands print before and after its work shows the mistake in 14 of 16 failed runs. And where two
@@ -162,7 +162,7 @@ things a model can settle.
 
 **Built: the list.** A landed answer is followed by what changed, by the body's own checks
 ([the loop](02-loop.md#what-changed-by-its-own-checks)). **Measured**
-([the bench](bench.md#what-changed-measured)): a wrong value is in its twenty lines in 18 of 26
+([the bench](archive/bench-2026-11.md#what-changed-measured)): a wrong value is in its twenty lines in 18 of 26
 failed runs, and in one passed run in four it shows a break the tests missed. A stand-in human
 pointing at one wrong line got the work passing in 6 of 18 runs, where a second try alone got 0:
 under the bar we wrote, so the list stays what it is, a thing to read, and no loop is built on
@@ -174,7 +174,7 @@ question, costs a second run; it waits until the list has been lived with.
 **Built: what done means, held by the harness.** An ask may carry its own `## Done when` list,
 yours or one a reader you name writes from the ask alone, and the harness holds the work to it
 ([the loop](02-loop.md#a-done-when-list-in-the-ask)). **Measured**
-([the bench](bench.md#the-list-held)): on the two prose asks that fail nearly always, 1 of 6
+([the bench](archive/bench-2026-11.md#the-list-held)): on the two prose asks that fail nearly always, 1 of 6
 plain, 2 of 6 with the lines handed over as a note, 6 of 6 held, with each of two lists. The
 half a body does not hold is what must stay, and the harness can: it has the code as the ask
 found it. As it ships, a reader named and nothing added to the ask, the four prose asks passed
@@ -190,7 +190,7 @@ next:
   and a task that passes plain failed. The harness sets letter case aside and the body builds to
   the letter all the same; a colon it cannot set aside. The `check` tool's own words already say
   to keep the code's spelling, and did not prevent it. **Tried, three ways, and none shipped**
-  ([the bench](bench.md#what-did-not-help)): a sentence at the hand-in naming the word (3 of 6,
+  ([the bench](archive/bench-2026-11.md#what-did-not-help)): a sentence at the hand-in naming the word (3 of 6,
   against 4 of 6); a landing failed once for the list's letters with a way out offered (2 of 6);
   the same with none offered (4 of 6 where we asked 5, the code's letters back every time). The
   last is kept on a branch: if a whole build is screened again for another reason, it can stand
@@ -199,7 +199,7 @@ next:
   does not run on the code as found and the harness has no spelling to compare.
 - **What the hold earns.** The same twelve lists passed 10 of 12 held and 11 of 12 handed over
   as a note that nothing holds, and the note cost less: $0.26 a run against $0.37
-  ([the bench](bench.md#the-list-held)). The hold was built on a smaller screen that said the
+  ([the bench](archive/bench-2026-11.md#the-list-held)). The hold was built on a smaller screen that said the
   opposite. What it gives beyond passes is real and unmeasured: a pass that names what verified
   it, and what must stay read from the code. What it costs is measured: dollars, calls, and a
   reader's wrong letters made binding. On the second codebase the cost showed again: of the
@@ -227,7 +227,7 @@ next:
 - **What the habit costs where it is not needed: answered.** The plan, writing down what done
   means and checking each line, was one size for every ask and every body. Measured again on two
   codebases and two bodies it earned no pass and cost about a fifth more a pass, so it is off by
-  default and a switch away ([the bench](bench.md#the-plan-measured-again)). A list you write, or
+  default and a switch away ([the bench](archive/bench-2026-11.md#the-plan-measured-again)). A list you write, or
   a reader writes, is still held line by line.
 - **A copy that cannot run the project.** A `must stay` line handed in late is read from a copy
   of the world, and what changed is shown from two. Until a second codebase was run the copies
@@ -263,14 +263,14 @@ next:
 Memory is kept, carried, recalled and used, and on work that already passes it has not paid.
 Carried through ten tasks three times over with two models, it changed no pass in sixty runs and
 saved no calls by the bar written first; with the stronger model the rounds cost a fifth to a
-half more dollars than the same tasks cold ([the bench](bench.md#memory-carried-from-task-to-task)).
+half more dollars than the same tasks cold ([the bench](archive/bench-2026-11.md#memory-carried-from-task-to-task)).
 Three faults found on the way are fixed: lessons written as a list were dropped, a marked heading
 was kept as a lesson, and a task that came again was not always shown its own notes.
 
 On work that fails and is asked again, memory keeping the human's corrections keeps every case
 they named right, where a session without it breaks one it had right, and leaves fewer cases
 wrong. More passes are shown only with the code starting over at each attempt; with the code
-kept, the two pass alike ([the bench](bench.md#memory-told-it-was-wrong)). What comes next, in order:
+kept, the two pass alike ([the bench](archive/bench-2026-11.md#memory-told-it-was-wrong)). What comes next, in order:
 
 - **The same rounds with a verify line.** Everything measured ran with nothing configured: no
   check behind a landing, so no note is ever grounded, the body is shown every note as unproven

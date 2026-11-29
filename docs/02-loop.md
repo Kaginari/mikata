@@ -719,7 +719,7 @@ A light-coding body handed such lines builds to the ones that say what must come
 bench every run got every one of them right. What it does not hold is the other half, the lines
 that say what must stay: two failed runs in four broke lines their list named, and one of them
 read "must stay as it is today" as "must come out as it went in" and changed the code until that
-was true ([the bench](bench.md#the-list-held)). A prompt line asking a body to keep what must
+was true ([the bench](archive/bench-2026-11.md#the-list-held)). A prompt line asking a body to keep what must
 stay was tried before, and failed. So the harness holds the list, by code:
 
 - **The body is told with the ask,** after it, and holds a `check` tool. For each line it hands
@@ -791,7 +791,7 @@ stay was tried before, and failed. So the harness holds the list, by code:
   harness refuses neither, and the pass names every such line beside its count, so you see
   which of the lines it calls verified showed nothing. On our bench three runs in twenty-eight
   handed in such commands, one of them for each of its 28 lines
-  ([the bench](bench.md#the-list-held)). A line that must stay has no such sign: it prints the
+  ([the bench](archive/bench-2026-11.md#the-list-held)). A line that must stay has no such sign: it prints the
   same before and after by what it is.
 - **When the answer lands, the harness runs every check on the work,** through the same
   classified and guarded `bash` as any command, 60 seconds each. A line with no check, or a check
@@ -836,7 +836,7 @@ list wrong by a letter, and three runs in three built to the wrong letter.
 
 A reader pays on an ask stated without examples: four such asks went from 6 passes in 12 to 10.
 On asks that carry their examples and expected output it changed no count we can show, and cost
-about a third more a run ([the bench](bench.md#the-list-held)). It has not seen your code, so
+about a third more a run ([the bench](archive/bench-2026-11.md#the-list-held)). It has not seen your code, so
 where it states how the code spells an output it is guessing: read its list before you trust a
 pass by it.
 
@@ -884,7 +884,7 @@ reads the answer and takes it for right, and on an ask stated in prose that is w
 hides: the check passes because it holds the same misreading. On our bench a model asked to judge
 those answers against the ask caught half the failed runs; with the starting code beside them, a
 wrong value is in the answers themselves in 22 of 26 failed runs
-([the bench](bench.md#what-changed-measured)). So they are shown to you.
+([the bench](archive/bench-2026-11.md#what-changed-measured)). So they are shown to you.
 
 When a light-coding answer lands and files changed, the harness runs the body's checks again:
 
@@ -930,7 +930,7 @@ lines:
 
 On 42 kept runs of our bench this order shows a wrong value in 18 of 26 failed runs. The newest
 place first, as the list was first built, showed one in 14, and no other order by code did better
-([the bench](bench.md#what-changed-measured)). Every check that differs or runs only on the
+([the bench](archive/bench-2026-11.md#what-changed-measured)). Every check that differs or runs only on the
 finished work is written whole, with its command, to `.mikata/tmp/what-changed.md`. The
 `changes` event carries the text to every surface; the journal's `changes` beat keeps the counts.
 

@@ -451,7 +451,7 @@ seat alone, until the human adopts it (`mikatad roster adopt`). The harness writ
 the births it makes — relief's young, at their parent's base race, and a Slime an Orc starts —
 and holds a card an
 evolution swap rewrites to its row; a new name a swap brings, a rise, a fall and an adoption are
-the human's alone ([the roster's trust](../03-architecture.md#the-rosters-trust)).
+the human's alone ([the roster's trust](the-lab-in-the-code.md#the-rosters-trust)).
 
 ---
 

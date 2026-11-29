@@ -10,6 +10,7 @@ it was for.
     python3 bench/screens.py verdict ID --observed … --met yes|no|partly --decision …
     python3 bench/screens.py merge FROM INTO "why they are one problem"
     python3 bench/screens.py withdraw ID "why the row is wrong"
+    python3 bench/screens.py moved FROM TO "why the page moved"
 
 A screen is one change tried against a bar written first ([the bench](../docs/bench.md)). The book
 tells each screen once, where it was run; this file keeps them all in one place, by the problem
@@ -30,6 +31,8 @@ The record is `bench/screens.jsonl`, one event a line, appended and never rewrit
   edited to fit what was seen, and a change that missed is recorded as one that was accepted.
 - `merge`: two problems found to be one; the first id lives on as a name for the second.
 - `withdraw`: a row found wrong is said to be, by a new line; the row stays.
+- `moved`: a page a row's `source` names moved, its words kept whole at another path: every row
+  above the line reads its source there, for `show` and for `--quotes`.
 
 A verdict holds for its setting. A change earned with one model on one codebase is a guess with
 another: the plan passed 8 of 10 against 5 with the small model in November and earned no pass on
@@ -84,6 +87,7 @@ FIELDS = {
     ),
     "merge": (("from", "into", "date", "why"), ()),
     "withdraw": (("id", "date", "why"), ()),
+    "moved": (("from", "to", "date", "why"), ()),
 }
 SETTING = (("model", "suite", "build"), ("runs",))
 
@@ -126,6 +130,8 @@ def shape(row):
     if out:
         return out
     for k in ("id", "problem", "screen", "from", "into"):
+        if k == "from" and event == "moved":
+            continue
         if k in row and not (isinstance(row[k], str) and ID.match(row[k])
                              and len(row[k]) <= ID_MAX):
             out.append(f"{event}: `{k}` is {row[k]!r}: lower-case words joined by `-`, "
@@ -133,7 +139,7 @@ def shape(row):
     if not (isinstance(row["date"], str) and DATE.match(row["date"]) and valid(row["date"])):
         out.append(f"{event}: `date` is {row['date']!r}: YYYY-MM-DD, or YYYY-MM when the book "
                    "gives no day")
-    for k in ("name", "what", "why", "observed", "unpredicted"):
+    for k in ("name", "what", "why", "observed", "unpredicted", "from", "to"):
         if k in row and not text(row[k]):
             out.append(f"{event}: `{k}` is empty")
     for k in ("passed", "control"):
@@ -206,7 +212,7 @@ def fold(lines):
     """The record folded: its problems in the order they were opened, each with its screens and
     their verdicts, and every fault found on the way as `(line, what)`."""
     problems, screens, alias, errors = {}, {}, {}, []
-    order = []
+    order, moves = [], []
 
     def resolve(pid):
         seen = set()
@@ -283,6 +289,11 @@ def fold(lines):
                                "into itself"))
             else:
                 alias[a] = b
+        elif event == "moved":
+            if row["from"] == row["to"]:
+                errors.append((n, "moved: a page is not moved to itself"))
+            else:
+                moves.append((n, row["from"], row["to"]))
         elif event == "withdraw":
             target = screens.get(row["id"]) or problems.get(row["id"])
             if target is None:
@@ -303,7 +314,16 @@ def fold(lines):
     kept = [problems[pid] for pid in order if pid not in alias]
     for p in kept:
         p["also"] = sorted(a for a in alias if resolve(a) == p["id"])
-    return {"problems": kept, "aliases": {a: resolve(a) for a in alias}}, errors
+    return {"problems": kept, "aliases": {a: resolve(a) for a in alias}, "moves": moves}, errors
+
+
+def where(source, line, moves):
+    """Where the row at `line` finds its `source` now: each page moved below it, in order."""
+    page, _, anchor = str(source).partition("#")
+    for n, a, b in moves:
+        if n > line and page == a:
+            page = b
+    return page + ("#" + anchor if anchor else "")
 
 
 def squeeze(s):
@@ -313,6 +333,7 @@ def squeeze(s):
 def quoted(lines, root):
     """Every quote of the record that its source no longer holds, as `(line, what)`."""
     out, pages = [], {}
+    moves = fold(lines)[0]["moves"]
     for n, raw in lines:
         try:
             row = json.loads(raw)
@@ -320,7 +341,7 @@ def quoted(lines, root):
             continue
         if not isinstance(row, dict) or "quotes" not in row or "source" not in row:
             continue
-        rel = str(row["source"]).split("#", 1)[0]
+        rel = where(row["source"], n, moves).split("#", 1)[0]
         if rel not in pages:
             at = (Path(root) / rel).resolve()
             inside = Path(root).resolve() in at.parents
@@ -436,7 +457,8 @@ def render(folded, problem=None, model=None):
                     if surprise:
                         out.append(f"     fixed, not predicted: {', '.join(surprise)}")
                 if v.get("source") or s.get("source"):
-                    out.append(f"     told in: {v.get('source') or s.get('source')}")
+                    told = (v.get("source"), v["line"]) if v.get("source") else (s["source"], s["line"])
+                    out.append(f"     told in: {where(told[0], told[1], folded.get('moves', []))}")
         out.append("")
     return "\n".join(out).rstrip() + "\n"
 
@@ -486,7 +508,7 @@ def parser():
     c.add_argument("--quotes", action="store_true", help="each quote stands in its source")
     c.add_argument("--since", metavar="REV", help="and only grew since this commit")
     for verb, words in (("problem", ("id", "name")), ("merge", ("from_", "into", "why")),
-                        ("withdraw", ("id", "why"))):
+                        ("withdraw", ("id", "why")), ("moved", ("from_", "to", "why"))):
         a = sub.add_parser(verb)
         for w in words:
             a.add_argument(w)
@@ -523,6 +545,8 @@ def row_of(a):
         return {"event": "merge", "from": a.from_, "into": a.into, "date": a.date, "why": a.why}
     if a.verb == "withdraw":
         return {"event": "withdraw", "id": a.id, "date": a.date, "why": a.why}
+    if a.verb == "moved":
+        return {"event": "moved", "from": a.from_, "to": a.to, "date": a.date, "why": a.why}
     if a.verb == "bar":
         st = {"model": a.model, "suite": a.suite, "build": a.build}
         if a.runs:

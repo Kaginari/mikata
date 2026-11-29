@@ -51,7 +51,8 @@ say why a unit is there, what it was meant to fix, or whether it did.
    A miss is recorded as a pass is. `switch` is in the product and off by default.
 8. **Never edit a line.** A row found wrong is withdrawn
    (`python3 bench/screens.py withdraw <id> "<why>"`) and written again; two problems found to be
-   one are merged (`merge <from> <into> "<why>"`).
+   one are merged (`merge <from> <into> "<why>"`). A page that rows cite as their `source`, moved with its
+   words kept whole, is said once (`moved <from> <to> "<why>"`): every row above reads it there.
 
 `python3 bench/screens.py check` holds the record well-formed and is part of `just bench`;
 `check --since origin/main` holds that your branch only added lines. The book still tells the

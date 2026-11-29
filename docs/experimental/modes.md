@@ -152,7 +152,7 @@ three independent light-coding runs, best of three by the checks.
 
 **What a replay of kept runs says of it.** Before building it we took 25 kept runs of the four
 prose asks and, by code, asked every run's tree the questions the other runs had asked, with the
-real fix as truth ([the bench](../bench.md#what-did-not-help)):
+real fix as truth ([the bench](../archive/bench-2026-11.md#what-did-not-help)):
 
 - **Picking is capped by the samples.** Best of three with a perfect picker would pass 0.60 of the
   time, against 0.43 for one run, at three times the price. Where every run misreads the ask the

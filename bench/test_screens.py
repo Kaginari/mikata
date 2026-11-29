@@ -326,3 +326,29 @@ class Repository(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Moved(unittest.TestCase):
+    def test_a_moved_page_is_read_at_its_new_path_by_the_rows_above_it(self):
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / "docs" / "archive").mkdir(parents=True)
+            (Path(root) / "docs" / "bench.md").write_text("A new page.\n")
+            (Path(root) / "docs" / "archive" / "old.md").write_text("2 of 8 on prose asks\n")
+            above = dict(problem(), backfilled=True, source="docs/bench.md#what-did-not-help",
+                         quotes=["2 of 8 on prose asks"])
+            move = dict(event="moved", **{"from": "docs/bench.md"}, to="docs/archive/old.md",
+                        date="2026-11-29", why="The page was cut; its words kept whole.")
+            below = dict(problem("q"), backfilled=True, source="docs/bench.md",
+                         quotes=["A new page."])
+            rows = lines(above, move, below)
+            self.assertEqual(screens.fold(rows)[1], [])
+            self.assertEqual(screens.quoted(rows, root), [], "each row finds its words")
+            self.assertEqual(screens.where("docs/bench.md#x", 1, screens.fold(rows)[0]["moves"]),
+                             "docs/archive/old.md#x")
+            self.assertEqual(screens.where("docs/bench.md", 3, screens.fold(rows)[0]["moves"]),
+                             "docs/bench.md", "a row below the move reads the page where it is")
+            # Without the move the row above no longer finds its words.
+            ((n, said),) = screens.quoted(lines(above, below), root)
+            self.assertIn("no longer says", said)
+            (f,) = faults(dict(move, to="docs/bench.md"))
+            self.assertIn("not moved to itself", f)
