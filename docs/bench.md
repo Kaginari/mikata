@@ -196,6 +196,11 @@ xychart-beta
   8. Holding the list was not shown to add passes; what it adds is a pass that names what
   verified it. On mathjs the list was not shown to pay, and with Haiku there is no gap to close
   (12 of 12 plain).
+- **The releases since 1.0.0 cost less on new work, and pass as much.** On ten mathjs fixes laid
+  for the test, which no harness change was made on, three runs each with the small model: 1.0.0
+  passed 27 of 30, 1.4.0 25, main 27. Main cost 80% of 1.0.0's dollars a run and took 84% of its
+  calls; 1.4.0, nearly the same harness, cost 92%, so a fifth off is the edge of what thirty runs
+  can show. Nothing could be gained on passes: 1.0.0 already passed 27.
 - **A check has to run its line's case.** Over 3,483 checks the bench's bodies handed in, 169
   printed their own answer or ran another case; the `check` tool now refuses both.
 - **The list of what changed is worth reading.** In 18 of 26 failed prose runs a wrong value is
