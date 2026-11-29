@@ -852,7 +852,7 @@ fn a_push_is_judged_by_what_it_brings_not_the_whole_tree() {
 
 #[test]
 fn long_or_secret_shaped_text_is_never_admitted() {
-    let token = "ghp_aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dE3fG5";
+    let token = "ghp_FAKEFAKEaB3dE5gH7jK9mN1pQ3sT5vW7yZ9b";
     // (what, the body, admitted, what the card says)
     let cases: [(&str, String, bool, &str); 5] = [
         ("4096 bytes", "a".repeat(4096), true, ""),
@@ -1151,7 +1151,7 @@ fn the_exclusions_hold_for_every_standing_approval() {
             repo: "me/proj".into(),
             base: "main".into(),
             head: "feat/x".into(),
-            title: "ghp_aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dE3fG5".into(),
+            title: "ghp_FAKEFAKEaB3dE5gH7jK9mN1pQ3sT5vW7yZ9b".into(),
             body: "x".into(),
         },
         &Place::new(&w.world, &w.home),

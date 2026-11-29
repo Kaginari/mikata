@@ -8,7 +8,7 @@ use std::sync::Arc;
 use mikata_races::Race;
 use mikata_tools::{Context, Outcome, Secrets, call, registry};
 
-const TOKEN: &str = "hvs.CAESIJ9realVaultRootToken";
+const TOKEN: &str = "fake-vault-token-for-tests-only";
 
 fn world(name: &str) -> PathBuf {
     let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
@@ -19,7 +19,7 @@ fn world(name: &str) -> PathBuf {
     let w = root.join("world");
     fs::write(
         w.join(".env"),
-        format!("VAULT_TOKEN={TOKEN}\nexport DB_PASSWORD='p4ssw0rd-long-enough'\nDEBUG=1\n"),
+        format!("VAULT_TOKEN={TOKEN}\nexport DB_PASSWORD='fake-password-for-tests'\nDEBUG=1\n"),
     )
     .unwrap();
     fs::write(w.join(".env.example"), "VAULT_TOKEN=\n").unwrap();
@@ -61,7 +61,7 @@ fn a_secret_file_gives_its_keys_and_never_a_value() {
         "{}",
         o.content
     );
-    assert!(!o.content.contains("hvs.") && !o.content.contains("p4ssw0rd"));
+    assert!(!o.content.contains("fake-vault") && !o.content.contains("fake-password"));
     // An example a project commits is read as it is.
     let o = tool(
         &mut cx,

@@ -349,19 +349,22 @@ mod tests {
         };
         put(
             ".env",
-            "VAULT_TOKEN=hvs.s3cr3tT0kenValue\nexport DB_URL=\"postgres://u:pw@h/db\"\nPORT=8080\n# a note\n",
+            "VAULT_TOKEN=fake-vault-token-for-tests\nexport DB_URL=\"fake-database-url-for-tests\"\nPORT=8080\n# a note\n",
         );
         put(".env.example", "VAULT_TOKEN=\n");
-        put("deploy/prod.tfvars", "api_key = \"abcd1234efgh5678\"\n");
+        put(
+            "deploy/prod.tfvars",
+            "api_key = \"fake-api-key-for-tests\"\n",
+        );
         put("deploy/prod.sops.tfvars", "api_key = ENC[AES256]\n");
         put(
             "keys/server.pem",
-            "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----\n",
+            "-----BEGIN FAKE TEST KEY-----\nfakekeybodyfortestsonly0123456789\n-----END FAKE TEST KEY-----\n",
         );
         put("keys/id_ed25519.pub", "ssh-ed25519 AAAA public\n");
         put(
             "bootstrap/inventory.yml",
-            "all:\n  vars:\n    root_password: hunter2hunter2\n",
+            "all:\n  vars:\n    root_password: fake-root-password\n",
         );
         put("node_modules/x/.env", "NOT_SCANNED=zzzzzzzzzzzz\n");
         put("src/main.rs", "fn main() {}\n");
@@ -417,16 +420,26 @@ mod tests {
             view.contains("‹secret line›"),
             "a comment is a line too: {view}"
         );
-        assert!(!view.contains("hvs.") && !view.contains("postgres") && !view.contains("8080"));
+        assert!(
+            !view.contains("fake-vault")
+                && !view.contains("fake-database")
+                && !view.contains("8080")
+        );
     }
 
     #[test]
     fn the_values_are_struck_from_any_text_the_short_ones_left() {
         let w = world();
         let s = Secrets::scan(w.path(), &["bootstrap/inventory.yml".into()], &[]);
-        let out = "token hvs.s3cr3tT0kenValue, url postgres://u:pw@h/db, key MIIEvQIBADANBgkqhkiG9w0BAQEFAASC, pw hunter2hunter2, port 8080";
+        let out = "token fake-vault-token-for-tests, url fake-database-url-for-tests, key fakekeybodyfortestsonly0123456789, pw fake-root-password, port 8080";
         let struck = s.strike(out);
-        for leaked in ["hvs.", "postgres://", "MIIEv", "hunter2", "zzzz"] {
+        for leaked in [
+            "fake-vault",
+            "fake-database",
+            "fakekeybody",
+            "fake-root",
+            "zzzz",
+        ] {
             assert!(!struck.contains(leaked), "{leaked} in {struck}");
         }
         assert!(
