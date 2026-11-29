@@ -137,7 +137,7 @@ lines from a plain ask (`models.reader` in your config). Read what it writes: th
 whatever the list says.
 
 On our bench, the list is what makes the difference: on the asks we fail most, stated as prose, a
-held list turned 1 pass in 6 into 6 in 6 ([the bench](bench.md#the-list-held)).
+held list turned 1 pass in 6 into 6 in 6 ([the bench](archive/bench-2026-11.md#the-list-held)).
 
 **Ask with examples.** One example of what must change and one of what must not is worth more than
 a paragraph: on our bench, an ask with examples passed 4 times in 4, the same ask in prose 4 times
@@ -158,7 +158,7 @@ Every part of the loop is a **unit** you can switch on or off: memory, the end g
 signals, the approval card, the secret files, a plan before code, and more. A **profile** names a
 mix for a kind of work: `--profile planned` turns on a written plan before any code, which is off
 by default because on our bench it cost more and won no pass
-([the bench](bench.md#the-plan-measured-again)). A **plugin** is a unit of your own: a program that
+([the bench](archive/bench-2026-11.md#the-plan-measured-again)). A **plugin** is a unit of your own: a program that
 speaks MCP, run in the sandbox ([plugins](experimental/plugins.md)).
 
 Switch units in the board's **Harness Builder**, with `/unit on|off <name>` in the terminal app,

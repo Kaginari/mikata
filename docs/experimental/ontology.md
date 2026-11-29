@@ -227,7 +227,7 @@ asking `own` of every claim inside the body's, never by restating the rules, and
 the two to the same answer on every tracked file.
 
 $\mathrm{own}$ reads the trusted roster, never the cards alone: each card held to its row in the
-creatures' witness under the state directory ([the roster's trust](../03-architecture.md#the-rosters-trust)).
+creatures' witness under the state directory ([the roster's trust](the-lab-in-the-code.md#the-rosters-trust)).
 A card that differs from its row owns only the ground both name; a stranger — a card no row
 holds — owns its seat and scratch and nothing else, the workspace's root files and `tools/` not
 even under the workspace's name. So a body that commits a wider `Territory` to its own card, or a

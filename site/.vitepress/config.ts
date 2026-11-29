@@ -22,6 +22,17 @@ export default withMermaid(
     // list). Here each fence goes to the same MathJax renderer `$$` uses.
     markdown: {
       math: true,
+      // Headings get GitHub's anchors, so a link written for the book on GitHub works here too:
+      // VitePress's own keeps an em dash and turns an apostrophe into a dash.
+      anchor: {
+        slugify: (s: string) =>
+          s
+            .trim()
+            .toLowerCase()
+            .replace(/<[^>]+>/g, '')
+            .replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '')
+            .replace(/\s/g, '-'),
+      },
       config(md) {
         const fence = md.renderer.rules.fence;
         const mathBlock = md.renderer.rules.math_block;

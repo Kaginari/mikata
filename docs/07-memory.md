@@ -108,13 +108,13 @@ every session in the project reads, and only confirmed notes enter it.
 
 **What it has shown, both halves.** On work that already passes, memory has not yet made a run
 better or cheaper: carried from task to task, it gained or lost no pass in sixty runs
-([the bench](bench.md#memory-carried-from-task-to-task)). On work that fails and is asked again,
+([the bench](archive/bench-2026-11.md#memory-carried-from-task-to-task)). On work that fails and is asked again,
 it is where Mikata learns from a mistake: told what was wrong once per attempt, with memory keeping
 every word, the small model went from 0 of 8 to 7 of 8 by the fourth attempt, while a fresh
 session told only the newest word went in circles, fixing one case and breaking the last. That was
 with the code starting over at each attempt; with the code kept between attempts, memory and a fresh
 session both passed 2 of 7. What memory showed every time is that it does not break a case you
-named before ([the bench](bench.md#memory-told-it-was-wrong)).
+named before ([the bench](archive/bench-2026-11.md#memory-told-it-was-wrong)).
 
 Six rules follow:
 
@@ -511,7 +511,7 @@ with it are told apart.
   said as a person would say it (what was run, what must come out, what comes out), the
   correction was taken up by 16 runs of 16, by memory as well as by the ask, and on the one ask
   where the fix is hard 5 runs of 6 then rewrote their own "done when" line to say the opposite
-  and answered that the ask was done ([the bench](bench.md#memory-told-it-was-wrong)). So when
+  and answered that the ask was done ([the bench](archive/bench-2026-11.md#memory-told-it-was-wrong)). So when
   the human's words say what must come out, in the phrase a done-when list is read by
   (`<input>` must give `<output>`), the harness **holds** them. Whenever that ask comes again,
   each such correction is a line of its `## Done when` list
