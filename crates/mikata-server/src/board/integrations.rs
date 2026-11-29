@@ -665,12 +665,12 @@ mod tests {
             ),
             (
                 "mcp.servers.gh.args",
-                "ghp_16C7e42F292c6912E7710c838347Ae178B4a",
+                "ghp_FAKEFAKE16C7e42F292c6912E7710c838347",
             ),
             ("mcp.servers.x.args", "--key=sk-or-v1-0123456789abcdef"),
             (
                 "",
-                "gate.ask_rules: no guard rule `ghp_16C7e42F292c6912E7710c838347Ae178B4a`;",
+                "gate.ask_rules: no guard rule `ghp_FAKEFAKE16C7e42F292c6912E7710c838347`;",
             ),
             (
                 "models.default",

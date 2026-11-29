@@ -1051,7 +1051,7 @@ mod tests {
     #[test]
     fn secret_shaped_text_is_found() {
         for text in [
-            "token ghp_aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dE3fG5",
+            "token ghp_FAKEFAKEaB3dE5gH7jK9mN1pQ3sT5vW7yZ9b",
             "see https://me:hunter2@example.com/x",
             "-----BEGIN OPENSSH PRIVATE KEY-----",
             "AKIAIOSFODNN7EXAMPLE",
