@@ -715,12 +715,11 @@ D1: `total(['1', '', '2'])` must give `3`
 D2: `total(['4'])` must stay as it is today
 ```
 
-A light-coding body handed such lines builds to the ones that say what must come out. On our
-bench every run got every one of them right. What it does not hold is the other half, the lines
-that say what must stay: two failed runs in four broke lines their list named, and one of them
-read "must stay as it is today" as "must come out as it went in" and changed the code until that
-was true ([the bench](archive/bench-2026-11.md#the-list-held)). A prompt line asking a body to keep what must
-stay was tried before, and failed. So the harness holds the list, by code:
+A body handed such lines builds to the ones that say what must come out. What it does not hold
+is the other half, what must stay: on our bench two failed runs in four broke a line their list
+named, one by reading "must stay as it is today" as "must come out as it went in"
+([the bench](archive/bench-2026-11.md#the-list-held)). A prompt line asking for it failed. So the
+harness holds the list, by code:
 
 - **The body is told with the ask,** after it, and holds a `check` tool. For each line it hands
   in a command that prints what the line is about, and nothing else.
@@ -785,14 +784,12 @@ stay was tried before, and failed. So the harness holds the list, by code:
   call, and neither it nor a write that waits counts as a failed act against the body
   ([stress](#stress-in-four-instruments)). Read as failed acts, five to a turn before any write
   may land, they stopped two runs on our bench at their thirty-seventh call with nothing done.
-- **A check that shows nothing of the work is named.** A command that only prints the words
-  (`echo "SLICE(x, 2, 3)"`) holds whatever the work is, and by code it looks like a case that
-  was right before the work: both give the line's output on the code as the ask found it. The
-  harness refuses neither, and the pass names every such line beside its count, so you see
-  which of the lines it calls verified showed nothing. On our bench three runs in twenty-eight
-  handed in such commands, one of them for each of its 28 lines
-  ([the bench](archive/bench-2026-11.md#the-list-held)). A line that must stay has no such sign: it prints the
-  same before and after by what it is.
+- **A check that gave its output before the work is named.** A check that runs the code and
+  already prints its line's output on the code as the ask found it shows nothing of the work:
+  the case was right before, or the command runs another case, and the harness cannot tell
+  which. It refuses nothing, and the pass names every such line beside its count, so you see
+  which of the lines it calls verified showed nothing. A line that must stay has no such sign:
+  it prints the same before and after by what it is.
 - **When the answer lands, the harness runs every check on the work,** through the same
   classified and guarded `bash` as any command, 60 seconds each. A line with no check, or a check
   that prints something else, fails the landing. The note names each line, what it printed on the
@@ -871,8 +868,9 @@ list with `D3 from what the human said was wrong before`. Why it is held and not
 what it measured, is in [memory](07-memory.md#reconsolidation).
 
 What this does not do. Nothing here reads prose: the two phrases decide a line's kind, and equal
-text decides a pass. The checks are the body's own commands: one that does not print what its
-line is about holds nothing, and the harness cannot tell. The list is held right or wrong: a
+text decides a pass. The checks are the body's own commands: one that prints its own answer, or
+never names its line's values, is refused, but one that names them and runs another case holds
+nothing, and the harness cannot always tell. The list is held right or wrong: a
 wrong line that says what something must give, or that something which works must stay, is held
 as hard as a right one. And an input no line names is not covered: of four failed runs, two
 failed on one.
