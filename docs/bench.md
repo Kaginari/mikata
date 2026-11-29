@@ -190,12 +190,14 @@ xychart-beta
   pass with the stronger one.
 - **Asks with examples pass twice as often** as the same asks in prose (4 of 4 against 4 of 8),
   in any harness. On the prose asks, three runs each, Mikata passed 6 of 12, OpenCode 5, Maki 3.
-- **A list of what done means closes much of that gap.** Written by a reader model from the ask
-  alone, the prose asks passed 10 of 12 on Mikata 1.1.0 as released, against 6 without. The
-  list is the gain, and any harness gets it: handed as a note, Mikata 11 of 12, OpenCode 8, Maki
-  8. Holding the list was not shown to add passes; what it adds is a pass that names what
-  verified it. On mathjs the list was not shown to pay, and with Haiku there is no gap to close
-  (12 of 12 plain).
+- **A list of what done means closed much of that gap on sqlglot, and cost passes on mathjs.**
+  Written by a reader model from the ask alone, the sqlglot prose asks passed 10 of 12 on Mikata
+  1.1.0 as released, against 6 without. The list is the gain, and any harness gets it: handed as
+  a note, Mikata 11 of 12, OpenCode 8, Maki 8. Holding the list was not shown to add passes. On
+  ten fresh mathjs prose asks, three runs each, 1.4.0 with a reader passed 17 of 30 against 22
+  plain, at 2.7 times the dollars: the reader writes what must stay unchanged without seeing the
+  code, and a line the change cannot keep (a conversion through a unit the fix redefines) failed
+  runs whose code was right. With Haiku there is no gap to close (12 of 12 plain).
 - **The releases since 1.0.0 cost less on new work, and pass as much.** On ten mathjs fixes laid
   for the test, which no harness change was made on, three runs each with the small model: 1.0.0
   passed 27 of 30, 1.4.0 25, main 27. Main cost 80% of 1.0.0's dollars a run and took 84% of its
