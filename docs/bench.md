@@ -203,6 +203,13 @@ xychart-beta
   passed 27 of 30, 1.4.0 25, main 27. Main cost 80% of 1.0.0's dollars a run and took 84% of its
   calls; 1.4.0, nearly the same harness, cost 92%, so a fifth off is the edge of what thirty runs
   can show. Nothing could be gained on passes: 1.0.0 already passed 27.
+- **Folding old output earlier has not paid yet.** Per call Mikata and Maki send the same
+  (about 44,000 prompt tokens on mathjs with qwen, 91% of them cached); Maki takes fewer calls.
+  A 40,000-token context line cut qwen's dollars to 69% on prose, but the note it brings at 75%
+  of it ("the context is filling, write down what is not durable") made Haiku answer within a call
+  or two, unfinished: 11 of 20 sqlglot fixes against 20 of 20. Folding at 24,000 tokens with the
+  line left alone, keeping the newest reads so a big file is not read again and again, saved
+  nothing on qwen (98%) and cost Haiku 25% more, its short runs paying to rewrite the cache.
 - **A check has to run its line's case.** Over 3,483 checks the bench's bodies handed in, 169
   printed their own answer or ran another case; the `check` tool now refuses both.
 - **The list of what changed is worth reading.** In 18 of 26 failed prose runs a wrong value is
