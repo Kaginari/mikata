@@ -2,14 +2,99 @@
 //! a caption; every block that carries meaning — the text, the tool calls, the thinking bound to
 //! them — stays. The journal is never touched: compaction shapes only what is sent.
 
+use std::collections::{BTreeSet, HashMap, HashSet};
+
 use mikata_provider::{Block, Message, Role};
 
 /// The last exchanges kept whole when a run compacts.
 pub const KEEP_RECENT: usize = 4;
 
+/// The tools that change the file their `path` names. A `move` changes its `from` and its `to`;
+/// a `patch` names its files inside its diff, so any patch is taken to change every file read
+/// before it.
+const CHANGES: [&str; 4] = ["edit", "multiedit", "write", "delete"];
+
+/// The reads a fold leaves whole: the newest `read` results, newest first, while they fit in
+/// `budget` bytes (the run gives it the bytes a fold must take out to be worth making) — each window once (its newest copy), and none of a file changed after
+/// it was read. Folding a read the body is still working from only sends it back to read the
+/// same lines again: with a short context line on a big file, a run read 46 windows of one file,
+/// each fold taking out the windows it had just read (bench step 76).
+#[must_use]
+pub fn kept_reads(messages: &[Message], budget: usize) -> BTreeSet<String> {
+    let sizes: HashMap<&str, usize> = messages
+        .iter()
+        .filter(|m| m.role == Role::User)
+        .flat_map(|m| &m.content)
+        .filter_map(|b| match b {
+            Block::ToolResult {
+                tool_use_id,
+                content,
+                ..
+            } => Some((tool_use_id.as_str(), content.len())),
+            _ => None,
+        })
+        .collect();
+    let calls = messages
+        .iter()
+        .filter(|m| m.role == Role::Assistant)
+        .flat_map(|m| &m.content)
+        .filter_map(|b| match b {
+            Block::ToolUse { id, name, input } => Some((id.as_str(), name.as_str(), input)),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    // A file as a call names it: its path, without a `#symbol`.
+    let path = |input: &serde_json::Value, key: &str| {
+        input
+            .get(key)
+            .and_then(|p| p.as_str())
+            .map(|p| p.split('#').next().unwrap_or(p).to_string())
+    };
+    let (mut kept, mut changed, mut windows, mut room) =
+        (BTreeSet::new(), HashSet::new(), HashSet::new(), budget);
+    for &(id, name, input) in calls.iter().rev() {
+        match name {
+            // Every read before a patch may be stale: none of them is kept.
+            "patch" => break,
+            "move" => changed.extend(["from", "to"].iter().filter_map(|k| path(input, k))),
+            n if CHANGES.contains(&n) => changed.extend(path(input, "path")),
+            "read" => {
+                let Some(file) = path(input, "path") else {
+                    continue;
+                };
+                // The window as asked: the path (with its symbol) and its range.
+                let window = ["path", "offset", "end", "limit"]
+                    .map(|k| input.get(k).map(ToString::to_string));
+                let size = sizes.get(id).copied().unwrap_or(0);
+                if changed.contains(&file) || !windows.insert(window) || size > room {
+                    continue;
+                }
+                room -= size;
+                kept.insert(id.to_string());
+            }
+            _ => {}
+        }
+    }
+    kept
+}
+
+/// Whether a result in the folded part is sent folded: a long one that is not a kept read.
+fn folds(block: &Block, kept: &BTreeSet<String>) -> bool {
+    matches!(block, Block::ToolResult { tool_use_id, content, .. }
+        if content.len() > 200 && !kept.contains(tool_use_id.as_str()))
+}
+
 /// The conversation as sent: every tool result in `messages[..upto]` folded to a caption.
 #[must_use]
 pub fn fold(messages: &[Message], upto: usize) -> Vec<Message> {
+    fold_keeping(messages, upto, &BTreeSet::new())
+}
+
+/// [`fold`], leaving whole the results `kept` names: the reads chosen by [`kept_reads`] when the
+/// fold was made. The run keeps that choice until its next fold, so what it sends before the
+/// fold mark stays the same bytes between folds and the cached prefix holds.
+#[must_use]
+pub fn fold_keeping(messages: &[Message], upto: usize, kept: &BTreeSet<String>) -> Vec<Message> {
     messages
         .iter()
         .enumerate()
@@ -21,7 +106,7 @@ pub fn fold(messages: &[Message], upto: usize) -> Vec<Message> {
                 .content
                 .iter()
                 .map(|b| match b {
-                    Block::ToolResult { tool_use_id, content, is_error, cache, references } if content.len() > 200 => Block::ToolResult {
+                    Block::ToolResult { tool_use_id, content, is_error, cache, references } if folds(b, kept) => Block::ToolResult {
                         tool_use_id: tool_use_id.clone(),
                         content: format!(
                             "[folded: {} lines of earlier output — call the tool again if you need it]",
@@ -50,6 +135,17 @@ pub fn fold_point(messages: &[Message]) -> usize {
 /// How much folding `messages[from..upto]` would take out of the next request, in bytes.
 #[must_use]
 pub fn foldable(messages: &[Message], from: usize, upto: usize) -> usize {
+    foldable_keeping(messages, from, upto, &BTreeSet::new())
+}
+
+/// [`foldable`], not counting the results `kept` names.
+#[must_use]
+pub fn foldable_keeping(
+    messages: &[Message],
+    from: usize,
+    upto: usize,
+    kept: &BTreeSet<String>,
+) -> usize {
     messages
         .get(from..upto.min(messages.len()))
         .unwrap_or_default()
@@ -57,7 +153,7 @@ pub fn foldable(messages: &[Message], from: usize, upto: usize) -> usize {
         .filter(|m| m.role == Role::User)
         .flat_map(|m| &m.content)
         .map(|b| match b {
-            Block::ToolResult { content, .. } if content.len() > 200 => content.len(),
+            Block::ToolResult { content, .. } if folds(b, kept) => content.len(),
             _ => 0,
         })
         .sum()
@@ -198,8 +294,126 @@ pub fn compacted(ask: &str, summary: &str, tail: &[Message]) -> Vec<Message> {
 
 #[cfg(test)]
 mod tests {
-    use super::{compacted, tail_from};
+    use super::{compacted, fold_keeping, foldable_keeping, kept_reads, tail_from};
     use mikata_provider::{Block, Message, Role};
+    use serde_json::{Value, json};
+
+    /// The budget the tests keep reads in: 32 000 bytes, a 40 000-token line's.
+    const BUDGET: usize = 32_000;
+
+    /// A call and its long result, as two messages.
+    fn call(id: &str, name: &str, input: Value) -> [Message; 2] {
+        [
+            Message {
+                role: Role::Assistant,
+                content: vec![Block::ToolUse {
+                    id: id.into(),
+                    name: name.into(),
+                    input,
+                }],
+            },
+            Message {
+                role: Role::User,
+                content: vec![Block::ToolResult {
+                    tool_use_id: id.into(),
+                    content: format!("{id}: {}", "x".repeat(300)),
+                    is_error: false,
+                    cache: false,
+                    references: vec![],
+                }],
+            },
+        ]
+    }
+
+    /// The ids of the results `fold` sent whole.
+    fn whole(messages: &[Message], upto: usize) -> Vec<String> {
+        fold_keeping(messages, upto, &kept_reads(messages, BUDGET))
+            .iter()
+            .flat_map(|m| m.content.clone())
+            .filter_map(|b| match b {
+                Block::ToolResult {
+                    tool_use_id,
+                    content,
+                    ..
+                } if !content.starts_with("[folded") => Some(tool_use_id),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_fold_keeps_the_newest_reads_while_their_files_stand() {
+        let m: Vec<Message> = [
+            call(
+                "r1",
+                "read",
+                json!({"path": "src/a.js", "offset": 1, "end": 40}),
+            ),
+            call(
+                "r2",
+                "read",
+                json!({"path": "src/a.js", "offset": 40, "end": 80}),
+            ),
+            call("r3", "read", json!({"path": "src/b.js#parse"})),
+            call(
+                "e1",
+                "edit",
+                json!({"path": "src/b.js", "old_string": "a", "new_string": "b"}),
+            ),
+            call(
+                "r4",
+                "read",
+                json!({"path": "src/a.js", "offset": 1, "end": 40}),
+            ),
+            call("g1", "grep", json!({"pattern": "foo"})),
+        ]
+        .concat();
+        let upto = m.len();
+        // Both windows of a.js stay, r1's copy only as r4; b.js's read before its edit, the
+        // edit's own long result and the grep fold.
+        assert_eq!(whole(&m, upto), vec!["r2", "r4"]);
+        assert_eq!(
+            foldable_keeping(&m, 0, upto, &kept_reads(&m, BUDGET)),
+            4 * (4 + 300)
+        );
+        // Only what lies before `upto` folds: there, r1 alone.
+        assert_eq!(whole(&m, 2), vec!["r2", "r3", "e1", "r4", "g1"]);
+    }
+
+    #[test]
+    fn the_kept_reads_fit_their_budget_newest_first() {
+        // Each result is "r000: " and 300 bytes.
+        let fit = BUDGET / (6 + 300);
+        let m: Vec<Message> = (0..fit + 3)
+            .flat_map(|i| {
+                call(
+                    &format!("r{i:03}"),
+                    "read",
+                    json!({"path": format!("f{i}.txt")}),
+                )
+            })
+            .collect();
+        let kept = whole(&m, m.len());
+        assert_eq!(kept.len(), fit);
+        assert_eq!(kept.first().map(String::as_str), Some("r003"));
+    }
+
+    #[test]
+    fn a_patch_or_a_move_lets_the_reads_before_it_fold() {
+        let patched: Vec<Message> = [
+            call("r1", "read", json!({"path": "a.js"})),
+            call("p1", "patch", json!({"patch": "*** a.js"})),
+        ]
+        .concat();
+        assert_eq!(whole(&patched, patched.len()), Vec::<String>::new());
+        let moved: Vec<Message> = [
+            call("r1", "read", json!({"path": "a.js"})),
+            call("r2", "read", json!({"path": "b.js"})),
+            call("m1", "move", json!({"from": "a.js", "to": "c.js"})),
+        ]
+        .concat();
+        assert_eq!(whole(&moved, moved.len()), vec!["r2"]);
+    }
 
     fn text(role: Role, t: &str) -> Message {
         Message {

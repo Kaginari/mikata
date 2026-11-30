@@ -16,8 +16,8 @@ use mikata_tools::{Context, Tool, call};
 
 use crate::beats::{Beat, Facts, block_json, clean, conversation, push_user};
 use crate::compact::{
-    KEEP_BYTES, bytes as message_bytes, compacted, fingerprints, fold, fold_point, foldable,
-    mark_cache, moved, tail_from,
+    KEEP_BYTES, bytes as message_bytes, compacted, fingerprints, fold_keeping, fold_point,
+    foldable_keeping, kept_reads, mark_cache, moved, tail_from,
 };
 use crate::decisions::{BENCH_POINT, Decisions, bench_ask, bench_read};
 use crate::gate::{EndGate, Tree, snapshot};
@@ -354,6 +354,14 @@ impl Stashes {
     }
 }
 
+/// What the run sends folded: every tool output before message `upto`, but the reads `kept`
+/// names ([`crate::compact::kept_reads`], chosen when the fold was made and held until the next).
+#[derive(Debug, Default)]
+struct Folded {
+    upto: usize,
+    kept: std::collections::BTreeSet<String>,
+}
+
 /// One body's run.
 pub struct Run {
     body: Body,
@@ -401,7 +409,7 @@ pub struct Run {
     /// What a reader wrote for the ask being opened ([`Run::read_apart`]), until it is opened.
     read: Vec<String>,
     interrupt: Arc<Interrupt>,
-    folded_upto: usize,
+    folded: Folded,
     /// The recall row for the ask being opened, journaled after it.
     recalled: Option<Beat>,
     /// The anchors recalled into this ask: what a run-ending failure reconsolidates.
@@ -606,7 +614,7 @@ impl Run {
             reader: None,
             read: Vec::new(),
             interrupt,
-            folded_upto: 0,
+            folded: Folded::default(),
             recalled: None,
             anchors: Vec::new(),
             anchor_terms: std::collections::BTreeMap::new(),
@@ -973,7 +981,8 @@ impl Run {
         // A conversation already past the fold mark was sent folded before the stop: it resumes
         // folded, and the occupancy read back is never counted as savings a second time.
         if run.last_occupancy * 100 >= run.stress_line() * COMPACT_PCT {
-            run.folded_upto = fold_point(&run.messages);
+            run.folded.upto = fold_point(&run.messages);
+            run.folded.kept = kept_reads(&run.messages, run.kept_budget());
         }
         Ok(run)
     }
@@ -1743,7 +1752,7 @@ impl Run {
             model: self.body.model.clone(),
             system: self.frame.0.clone(),
             tools: self.frame.1.clone(),
-            messages: fold(&self.messages, self.folded_upto),
+            messages: fold_keeping(&self.messages, self.folded.upto, &self.folded.kept),
             max_tokens,
             effort: said
                 .and_then(|s| s.effort.as_deref())
@@ -3544,6 +3553,15 @@ impl Run {
         (self.limits.window, self.stress_line())
     }
 
+    /// How many bytes of the newest reads a fold leaves whole: what a fold must take out to be
+    /// worth making, four fifths of the line in bytes (about four to a token, a fifth of them).
+    fn kept_budget(&self) -> usize {
+        usize::try_from(self.stress_line())
+            .unwrap_or(usize::MAX)
+            .saturating_mul(4)
+            / 5
+    }
+
     /// The stress line: the configured tokens, never past 90% of the window.
     fn stress_line(&self) -> u64 {
         self.limits
@@ -3568,10 +3586,12 @@ impl Run {
                 .unwrap_or(usize::MAX)
                 .saturating_mul(4)
                 / 5;
-            if point > self.folded_upto
-                && foldable(&self.messages, self.folded_upto, point) >= worth
+            let kept = kept_reads(&self.messages, self.kept_budget());
+            if point > self.folded.upto
+                && foldable_keeping(&self.messages, self.folded.upto, point, &kept) >= worth
             {
-                self.folded_upto = point;
+                self.folded.upto = point;
+                self.folded.kept = kept;
                 self.reshaped = Some(FOLD);
                 // The folded results are gone from what is sent: a re-read shows them again.
                 self.cx.forget_reads();
@@ -3590,16 +3610,19 @@ impl Run {
     /// four bytes to a token. Says whether it did.
     fn fold_under(&mut self, line: u64) -> bool {
         let point = fold_point(&self.messages);
-        if point <= self.folded_upto {
+        if point <= self.folded.upto {
             return false;
         }
-        let saved = u64::try_from(foldable(&self.messages, self.folded_upto, point) / 4)
-            .unwrap_or(u64::MAX);
+        let kept = kept_reads(&self.messages, self.kept_budget());
+        let saved =
+            u64::try_from(foldable_keeping(&self.messages, self.folded.upto, point, &kept) / 4)
+                .unwrap_or(u64::MAX);
         let estimate = self.last_occupancy.saturating_sub(saved);
         if saved == 0 || estimate >= line {
             return false;
         }
-        self.folded_upto = point;
+        self.folded.upto = point;
+        self.folded.kept = kept;
         self.reshaped = Some(FOLD);
         // The folded results are gone from what is sent: a re-read shows them again.
         self.cx.forget_reads();
@@ -5452,7 +5475,7 @@ impl Run {
             occupancy: self.last_occupancy,
         });
         let (notes, facts) = self.keep_unsaid(&summary);
-        self.folded_upto = 0;
+        self.folded = Folded::default();
         self.ask_from = 0;
         self.reshaped = Some(COMPACTION);
         // The conversation's reads are summarised away: a re-read shows them again.
