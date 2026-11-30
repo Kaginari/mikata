@@ -251,6 +251,7 @@ pub fn configure(
         .with_disposable(config.disposable())
         .with_range_over(config.read_range_over());
     limits.stress_tokens = config.context_stress_tokens();
+    limits.fold_tokens = config.context_fold_tokens();
     limits.max_tokens = config.reply_tokens();
     limits.deadline = config.session_clock();
     limits.changes = config.show_changes();

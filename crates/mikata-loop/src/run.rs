@@ -58,6 +58,9 @@ pub struct Limits {
     /// The context, in tokens, at which the run stops: absolute, so it means the same whatever
     /// the model; never past 90% of the window.
     pub stress_tokens: u64,
+    /// The context, in tokens, past which old tool output is sent folded (`stress.fold_tokens`);
+    /// `None` folds at 60% of the stress line. Never past the line.
+    pub fold_tokens: Option<u64>,
     /// The most a turn may write.
     pub max_tokens: u32,
     /// The carved budget, in weighted tokens, if any.
@@ -90,6 +93,7 @@ impl Limits {
             deadline: Duration::from_hours(1),
             window: 200_000,
             stress_tokens: STRESS_TOKENS,
+            fold_tokens: None,
             weights: mikata_memory::Weights::default(),
             compactions: COMPACTIONS,
             max_tokens: 8192,
@@ -980,9 +984,9 @@ impl Run {
         }
         // A conversation already past the fold mark was sent folded before the stop: it resumes
         // folded, and the occupancy read back is never counted as savings a second time.
-        if run.last_occupancy * 100 >= run.stress_line() * COMPACT_PCT {
+        if run.last_occupancy >= run.fold_from() {
             run.folded.upto = fold_point(&run.messages);
-            run.folded.kept = kept_reads(&run.messages, run.kept_budget());
+            run.folded.kept = kept_reads(&run.messages, run.fold_bytes());
         }
         Ok(run)
     }
@@ -3553,13 +3557,23 @@ impl Run {
         (self.limits.window, self.stress_line())
     }
 
-    /// How many bytes of the newest reads a fold leaves whole: what a fold must take out to be
-    /// worth making, four fifths of the line in bytes (about four to a token, a fifth of them).
-    fn kept_budget(&self) -> usize {
-        usize::try_from(self.stress_line())
+    /// Where folding starts, in tokens: `stress.fold_tokens` when the human set it, else 60% of
+    /// the stress line; never past the line.
+    fn fold_from(&self) -> u64 {
+        let line = self.stress_line();
+        self.limits
+            .fold_tokens
+            .map_or(line * COMPACT_PCT / 100, |f| f.min(line))
+    }
+
+    /// How many bytes a fold must take out to be worth making, and how many of the newest reads
+    /// it leaves whole: four thirds of where folding starts, in bytes (about four to a token, a
+    /// third of them) — at the default line, four fifths of the line, as before.
+    fn fold_bytes(&self) -> usize {
+        usize::try_from(self.fold_from())
             .unwrap_or(usize::MAX)
             .saturating_mul(4)
-            / 5
+            / 3
     }
 
     /// The stress line: the configured tokens, never past 90% of the window.
@@ -3577,16 +3591,13 @@ impl Run {
             return;
         }
         let line = self.stress_line();
-        if self.last_occupancy * 100 >= line * COMPACT_PCT {
+        if self.last_occupancy >= self.fold_from() {
             let point = fold_point(&self.messages);
             // A fold rewrites the cached conversation from its first folded message on, so it
-            // happens only when it takes out a fifth of the line or more: rare, large batches,
-            // with the prefix still between them.
-            let worth = usize::try_from(line)
-                .unwrap_or(usize::MAX)
-                .saturating_mul(4)
-                / 5;
-            let kept = kept_reads(&self.messages, self.kept_budget());
+            // happens only when it takes out a third of where folding starts or more (a fifth of
+            // the default line): rare, large batches, with the prefix still between them.
+            let worth = self.fold_bytes();
+            let kept = kept_reads(&self.messages, self.fold_bytes());
             if point > self.folded.upto
                 && foldable_keeping(&self.messages, self.folded.upto, point, &kept) >= worth
             {
@@ -3613,7 +3624,7 @@ impl Run {
         if point <= self.folded.upto {
             return false;
         }
-        let kept = kept_reads(&self.messages, self.kept_budget());
+        let kept = kept_reads(&self.messages, self.fold_bytes());
         let saved =
             u64::try_from(foldable_keeping(&self.messages, self.folded.upto, point, &kept) / 4)
                 .unwrap_or(u64::MAX);

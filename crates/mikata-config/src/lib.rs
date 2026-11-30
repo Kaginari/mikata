@@ -326,6 +326,7 @@ const SCHEMA: &[(&str, Kind)] = &[
     ("stress.relieve_at", Kind::Int),
     ("stress.max_consults", Kind::Int),
     ("stress.context_tokens", Kind::Int),
+    ("stress.fold_tokens", Kind::Int),
     ("limits.reply_tokens", Kind::Int),
     ("limits.session_minutes", Kind::Int),
     ("tools.read.range_over", Kind::Int),
@@ -1294,6 +1295,14 @@ impl Config {
     #[must_use]
     pub fn context_stress_tokens(&self) -> u64 {
         self.int("stress.context_tokens").unwrap_or(150_000)
+    }
+
+    /// The context, in tokens, past which old tool output is sent folded, when the human set one
+    /// (`stress.fold_tokens`); unset, folding starts at 60% of the stress line. It moves the fold
+    /// alone: the note to write down what is not durable and the checkpoint stay at the line.
+    #[must_use]
+    pub fn context_fold_tokens(&self) -> Option<u64> {
+        self.int("stress.fold_tokens").filter(|n| *n > 0)
     }
 
     /// The lines over which a read must name its range (a skeleton answers one that does not);

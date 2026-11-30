@@ -243,6 +243,97 @@ fn the_history_is_read_from_the_cache(model: &Sized, sent: &[usize]) {
     assert!(10 * billed < 4 * uncached, "{billed} of {uncached}");
 }
 
+/// `stress.fold_tokens` moves the fold alone: a run that reads past it folds, and is never told
+/// the context is filling, which the stress line far above still decides (bench step 77: with a
+/// low line, that note sent Haiku to answer within one or two calls, its work unfinished).
+#[tokio::test]
+async fn a_fold_point_of_its_own_folds_without_the_note() {
+    let root = std::env::temp_dir().join(format!("mikata-fold-point-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(root.join("world")).unwrap();
+    for i in 0..30 {
+        fs::write(
+            root.join(format!("world/f{i}.txt")),
+            format!("{}\n", "x".repeat(40)).repeat(100),
+        )
+        .unwrap();
+    }
+    let script: VecDeque<Vec<Block>> = (0..30)
+        .map(|i| {
+            vec![if i % 10 == 9 {
+                Block::ToolUse {
+                    id: format!("t{i}"),
+                    name: "write".into(),
+                    input: json!({"path": format!("notes{i}.md"), "content": "seen\n"}),
+                }
+            } else {
+                Block::ToolUse {
+                    id: format!("t{i}"),
+                    name: "read".into(),
+                    input: json!({"path": format!("f{i}.txt")}),
+                }
+            }]
+        })
+        .collect();
+    let model = Arc::new(Sized {
+        script: Mutex::new(script),
+        sent: Mutex::new(Vec::new()),
+        folded_seen: Mutex::new(false),
+        cached: Mutex::new(std::collections::HashSet::new()),
+        billed: Mutex::new(0),
+    });
+    let (body, cx) = solo(&root.join("world"), "m");
+    let cx = cx
+        .with_sandbox(Sandbox::None("fold point test".into()))
+        .with_unguarded(true)
+        .with_attic(
+            mikata_tools::Attic::at(&root.join("attic"), &root.join("world")).expect("git"),
+        );
+    let setup = Setup {
+        model: model.clone(),
+        tools: registry(),
+        cx,
+        journal: Journal::new(root.join("run.jsonl")),
+        ledger: None,
+        prices: anthropic_prices().unwrap(),
+        caller: Caller {
+            session: "s".into(),
+            run: "r".into(),
+            body: "summoner".into(),
+            race: "summoner".into(),
+            commission: None,
+            prefix: 0,
+        },
+    };
+    let limits = Limits {
+        steps: 35,
+        stress_tokens: 150_000,
+        fold_tokens: Some(8_000),
+        ..Limits::for_race(Race::Summoner)
+    };
+    let mut run = Run::new(body, limits, setup);
+    let mut quiet = |_| {};
+    let ending = run.ask("read every file", &mut quiet).await;
+    assert_eq!(ending, Ending::Answered("done".into()));
+    assert!(
+        *model.folded_seen.lock().unwrap(),
+        "it folded past its own point"
+    );
+    let noted = Journal::<mikata_loop::Beat>::new(root.join("run.jsonl"))
+        .read()
+        .unwrap()
+        .rows
+        .into_iter()
+        .any(|b| matches!(b, mikata_loop::Beat::Note { text } if text.contains("[context]")));
+    assert!(!noted, "the note waits for the stress line");
+    let largest = model.sent.lock().unwrap().iter().max().copied().unwrap();
+    assert!(
+        largest < 150_000 * 4 * 3 / 4,
+        "far below the note's 75%: {largest} bytes"
+    );
+    let _ = fs::remove_dir_all(&root);
+}
+
 #[test]
 fn folding_keeps_meaning_and_the_recent_results() {
     let big = "line\n".repeat(100);
