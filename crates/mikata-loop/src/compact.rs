@@ -399,6 +399,12 @@ mod tests {
     }
 
     #[test]
+    fn a_budget_of_nothing_keeps_no_read() {
+        let m: Vec<Message> = [call("r1", "read", json!({"path": "a.js"}))].concat();
+        assert!(kept_reads(&m, 0).is_empty());
+    }
+
+    #[test]
     fn a_patch_or_a_move_lets_the_reads_before_it_fold() {
         let patched: Vec<Message> = [
             call("r1", "read", json!({"path": "a.js"})),

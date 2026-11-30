@@ -327,6 +327,7 @@ const SCHEMA: &[(&str, Kind)] = &[
     ("stress.max_consults", Kind::Int),
     ("stress.context_tokens", Kind::Int),
     ("stress.fold_tokens", Kind::Int),
+    ("stress.fold_keep_bytes", Kind::Int),
     ("limits.reply_tokens", Kind::Int),
     ("limits.session_minutes", Kind::Int),
     ("tools.read.range_over", Kind::Int),
@@ -1303,6 +1304,13 @@ impl Config {
     #[must_use]
     pub fn context_fold_tokens(&self) -> Option<u64> {
         self.int("stress.fold_tokens").filter(|n| *n > 0)
+    }
+
+    /// How many bytes of the newest reads a fold leaves whole, when the human set it
+    /// (`stress.fold_keep_bytes`, 0 keeping none); unset, four thirds of where folding starts.
+    #[must_use]
+    pub fn context_fold_keep_bytes(&self) -> Option<u64> {
+        self.int("stress.fold_keep_bytes")
     }
 
     /// The lines over which a read must name its range (a skeleton answers one that does not);
