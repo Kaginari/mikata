@@ -205,11 +205,12 @@ xychart-beta
   can show. Nothing could be gained on passes: 1.0.0 already passed 27.
 - **Folding old output earlier has not paid yet.** Per call Mikata and Maki send the same
   (about 44,000 prompt tokens on mathjs with qwen, 91% of them cached); Maki takes fewer calls.
-  A 40,000-token context line cut qwen's dollars to 69% on prose, but the note it brings at 75%
-  of it ("the context is filling, write down what is not durable") made Haiku answer within a call
-  or two, unfinished: 11 of 20 sqlglot fixes against 20 of 20. Folding at 24,000 tokens with the
-  line left alone, keeping the newest reads so a big file is not read again and again, saved
-  nothing on qwen (98%) and cost Haiku 25% more, its short runs paying to rewrite the cache.
+  A 40,000-token context line cut qwen's dollars to 69% on prose, but mostly through the note it
+  brings at 75% of it ("the context is filling, write down what is not durable"), which made
+  bodies stop early: Haiku answered within a call or two, unfinished (11 of 20 sqlglot fixes
+  against 20 of 20). The same fold without the note saved qwen 9% (91%, within noise), its
+  shorter prompts paid back in re-reads; keeping the newest reads whole saved nothing (98% and
+  102%) and cost Haiku 25% more, its short runs paying to rewrite the cache.
 - **A check has to run its line's case.** Over 3,483 checks the bench's bodies handed in, 169
   printed their own answer or ran another case; the `check` tool now refuses both.
 - **The list of what changed is worth reading.** In 18 of 26 failed prose runs a wrong value is
