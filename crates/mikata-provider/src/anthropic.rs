@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 
 use crate::drive::{Assembler, drive};
 use crate::error::Error;
-use crate::model::{Block, Event, Message, Request, Response, Role, StopReason};
+use crate::model::{Block, Effort, Event, Message, Request, Response, Role, StopReason};
 use crate::retry::Policy;
 use crate::transport::Transport;
 
@@ -160,7 +160,8 @@ pub fn encode(request: &Request) -> Result<Value, Error> {
                 .collect(),
         ),
     );
-    if let Some(effort) = request.effort {
+    // `none` asks for no thinking, which a request that names no effort already is.
+    if let Some(effort) = request.effort.filter(|e| *e != Effort::None) {
         body.insert("output_config".into(), json!({"effort": effort.word()}));
     }
     Ok(Value::Object(body))

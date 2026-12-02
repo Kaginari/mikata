@@ -1681,6 +1681,14 @@ fn a_model_names_its_sampling() {
         c.sampling("other").unwrap(),
         mikata_config::Sampling::default()
     );
+    // `none` switches a model's reasoning off.
+    g.global("[models.effort]\n\"deepseek/deepseek-v4-flash-0731\" = \"none\"\n");
+    let none = g
+        .load()
+        .unwrap()
+        .sampling("deepseek/deepseek-v4-flash-0731")
+        .unwrap();
+    assert_eq!(none.effort.as_deref(), Some("none"));
     for bad in [
         "[models.temperature]\nm = 2.5\n",
         "[models.top_p]\nm = 0.0\n",

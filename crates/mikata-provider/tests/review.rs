@@ -833,6 +833,21 @@ fn sampling_is_sent_when_set_and_unset_changes_no_byte() {
     );
 }
 
+/// `none` switches the reasoning off with OpenRouter's `reasoning.enabled: false`: an effort
+/// level a host may ignore (`deepseek/deepseek-v4-flash-0731` behind `OpenRouter` reasoned as much at `low` as with
+/// none set), a switch it may not.
+#[test]
+fn effort_none_switches_the_reasoning_off() {
+    use mikata_provider::Effort;
+    let set = Request {
+        effort: Some(Effort::None),
+        ..request(vec![user("a")])
+    };
+    assert_eq!(encode_chat(&set)["reasoning"], json!({"enabled": false}));
+    assert_eq!(Effort::named("none"), Some(Effort::None));
+    assert_eq!(Effort::None.word(), "none");
+}
+
 /// The human may name the hosts a router may send a provider's calls to: the request then
 /// carries OpenRouter's `provider.only`. Unset, the request's bytes are today's.
 #[tokio::test(start_paused = true)]

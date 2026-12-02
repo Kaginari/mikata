@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 
 use crate::drive::{Assembler, api_error, drive};
 use crate::error::Error;
-use crate::model::{Block, Event, Request, Response, Role, StopReason};
+use crate::model::{Block, Effort, Event, Request, Response, Role, StopReason};
 use crate::retry::Policy;
 use crate::transport::Transport;
 
@@ -136,15 +136,23 @@ pub fn encode_chat_routed(request: &Request, upstreams: &[String]) -> Value {
     body.insert("stream_options".into(), json!({"include_usage": true}));
     body.insert("messages".into(), Value::Array(messages));
     // The sampling is said only when the human set it: unset, each host keeps its own defaults
-    // and the request is unchanged. Effort is OpenRouter's unified `reasoning.effort`.
+    // and the request is unchanged. Effort is OpenRouter's unified `reasoning.effort`, and `none`
+    // its `reasoning.enabled: false`.
     if let Some(temperature) = request.temperature {
         body.insert("temperature".into(), json!(temperature));
     }
     if let Some(top_p) = request.top_p {
         body.insert("top_p".into(), json!(top_p));
     }
-    if let Some(effort) = request.effort {
-        body.insert("reasoning".into(), json!({"effort": effort.word()}));
+    match request.effort {
+        // OpenRouter's switch: no reasoning at all, which an effort level does not promise.
+        Some(Effort::None) => {
+            body.insert("reasoning".into(), json!({"enabled": false}));
+        }
+        Some(effort) => {
+            body.insert("reasoning".into(), json!({"effort": effort.word()}));
+        }
+        None => {}
     }
     // Claude behind a gateway caches only what is marked: one automatic breakpoint that moves
     // with the conversation. The others cache a stable prefix on their own.

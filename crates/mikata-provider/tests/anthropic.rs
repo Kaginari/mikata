@@ -92,6 +92,16 @@ async fn run(
     (result, events)
 }
 
+/// `none` on Claude is a request that names no effort: nothing asks it to think.
+#[test]
+fn effort_none_sends_no_effort() {
+    let none = Request {
+        effort: Some(Effort::None),
+        ..request()
+    };
+    assert!(encode(&none).unwrap().get("output_config").is_none());
+}
+
 #[test]
 fn encoding_follows_the_api() {
     let body = encode(&request()).unwrap();

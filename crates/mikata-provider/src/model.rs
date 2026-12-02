@@ -88,6 +88,10 @@ pub struct Tool {
 /// How hard the model thinks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Effort {
+    /// Not at all: the model's reasoning switched off, where the host can. A host may ignore an
+    /// effort level and still reason in full (`deepseek/deepseek-v4-flash-0731` behind `OpenRouter`: `low` wrote as
+    /// much reasoning as no effort), but not a reasoning switched off.
+    None,
     /// Least.
     Low,
     /// The default on some models.
@@ -101,10 +105,11 @@ pub enum Effort {
 }
 
 impl Effort {
-    /// The effort a configuration names: `low`, `medium`, `high`, `xhigh` or `max`.
+    /// The effort a configuration names: `none`, `low`, `medium`, `high`, `xhigh` or `max`.
     #[must_use]
     pub fn named(word: &str) -> Option<Effort> {
         [
+            Effort::None,
             Effort::Low,
             Effort::Medium,
             Effort::High,
@@ -119,6 +124,7 @@ impl Effort {
     #[must_use]
     pub fn word(self) -> &'static str {
         match self {
+            Effort::None => "none",
             Effort::Low => "low",
             Effort::Medium => "medium",
             Effort::High => "high",

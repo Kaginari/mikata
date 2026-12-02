@@ -627,7 +627,7 @@ pub struct Sampling {
     pub temperature: Option<f64>,
     /// `models.top_p."<model>"`: above 0, at most 1.
     pub top_p: Option<f64>,
-    /// `models.effort."<model>"`: `low`, `medium`, `high`, `xhigh` or `max`.
+    /// `models.effort."<model>"`: `none` (reasoning off), `low`, `medium`, `high`, `xhigh` or `max`.
     pub effort: Option<String>,
     /// `models.replay_reasoning."<model>"`: whether the reasoning an OpenAI-compatible server
     /// returned for a turn is sent back with the turns after it. `None` is as it was: replayed.
@@ -635,7 +635,7 @@ pub struct Sampling {
 }
 
 /// The efforts a configuration may name.
-pub const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
+pub const EFFORTS: [&str; 6] = ["none", "low", "medium", "high", "xhigh", "max"];
 
 /// A model's context window when the configuration names none, in tokens.
 pub const DEFAULT_WINDOW: u64 = 200_000;
