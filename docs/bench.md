@@ -211,6 +211,11 @@ xychart-beta
   against 20 of 20). The same fold without the note saved qwen 9% (91%, within noise), its
   shorter prompts paid back in re-reads; keeping the newest reads whole saved nothing (98% and
   102%) and cost Haiku 25% more, its short runs paying to rewrite the cache.
+- **With a mainstream body the harnesses are level.** On DeepSeek V4 Flash, three prose suites
+  (sqlglot, mathjs, goldmark) twice a task: Mikata 43 of 48 at $0.073 a pass, OpenCode 44 at
+  $0.077, Maki 39 at $0.092. Mikata's runs took twice Maki's time, the model's reasoning at the
+  host's default; switched off (a host ignores an effort level), runs took 60% of the time and
+  passed as many, but cost 31% more: the body wrote its thinking as text and took more calls.
 - **A check has to run its line's case.** Over 3,483 checks the bench's bodies handed in, 169
   printed their own answer or ran another case; the `check` tool now refuses both.
 - **The list of what changed is worth reading.** In 18 of 26 failed prose runs a wrong value is
