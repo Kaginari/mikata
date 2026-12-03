@@ -216,6 +216,12 @@ xychart-beta
   $0.077, Maki 39 at $0.092. Mikata's runs took twice Maki's time, the model's reasoning at the
   host's default; switched off (a host ignores an effort level), runs took 60% of the time and
   passed as many, but cost 31% more: the body wrote its thinking as text and took more calls.
+- **Answering the body's questions first did not help the small model.** A stronger model asked
+  up to two questions of each prose ask, and a stand-in for the asker answered them in words. qwen
+  then passed 20 of 30 mathjs asks against 21 plain, and 7 of 10 goldmark asks against 8, at
+  twice the dollars there. Its failures are clauses the ask states plainly (an empty sparse matrix
+  returned "strictly deep-equal", "dense and sparse"), not ambiguities a question settles. So Mikata
+  does not ask questions before the work.
 - **A check has to run its line's case.** Over 3,483 checks the bench's bodies handed in, 169
   printed their own answer or ran another case; the `check` tool now refuses both.
 - **The list of what changed is worth reading.** In 18 of 26 failed prose runs a wrong value is
