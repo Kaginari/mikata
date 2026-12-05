@@ -222,6 +222,12 @@ xychart-beta
   twice the dollars there. Its failures are clauses the ask states plainly (an empty sparse matrix
   returned "strictly deep-equal", "dense and sparse"), not ambiguities a question settles. So Mikata
   does not ask questions before the work.
+- **The bare loop holds up with DeepSeek; with Haiku the units still earn a little.** On a suite
+  DeepSeek fails about half the time (eight sqlglot fixes, twice each), Mikata with every default
+  unit off except the four guards passed 9 of 16 with DeepSeek against its defaults' 48%, level
+  with Maki and OpenCode. With Claude Haiku 5.5 it passed 11 of 16 against the defaults' 14:
+  every bare failure was wrong code, not a broken loop. With DeepSeek, Mikata takes 2.6 times
+  Maki's time, bare or not.
 - **A check has to run its line's case.** Over 3,483 checks the bench's bodies handed in, 169
   printed their own answer or ran another case; the `check` tool now refuses both.
 - **The list of what changed is worth reading.** In 18 of 26 failed prose runs a wrong value is
