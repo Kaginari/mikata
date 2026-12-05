@@ -172,6 +172,37 @@ async fn a_native_unit_goes_off_and_comes_back_while_the_session_runs() {
 }
 
 #[tokio::test]
+async fn the_composition_a_session_opens_with_is_journaled_but_not_said() {
+    let w = World::new("at-open");
+    let model = Arc::new(ScriptedModel::new([
+        ScriptedModel::text("done"),
+        ScriptedModel::text("done"),
+    ]));
+    let mut run = w.run(model.clone());
+    // `--units -returns`, as the session opens: the body has seen nothing yet.
+    run.change_units(Change::Unload("returns".into()));
+    run.compose_at_open();
+    run.ask("go", &mut |_| {}).await;
+    assert!(
+        w.beats().iter().any(
+            |b| matches!(b, Beat::Units { op: mikata_kernel::Op::Unload, id, .. } if id == "returns")
+        ),
+        "the composition is journaled"
+    );
+    let first = format!("{:?}", model.requests()[0].messages);
+    assert!(!first.contains("[context update]"), "{first}");
+
+    // A change while the session runs is still said.
+    run.change_units(Change::Load(
+        mikata_loop::units::native("returns").unwrap(),
+        Vec::new(),
+    ));
+    run.ask("again", &mut |_| {}).await;
+    let second = format!("{:?}", model.requests()[1].messages);
+    assert!(second.contains("the unit `returns` is on"), "{second}");
+}
+
+#[tokio::test]
 async fn a_run_says_which_guards_are_off() {
     let w = World::new("guards");
     let model = Arc::new(ScriptedModel::new([ScriptedModel::text("done")]));
