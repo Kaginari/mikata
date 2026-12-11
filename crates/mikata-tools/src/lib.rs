@@ -43,7 +43,7 @@ pub use secrets::Secrets;
 pub use shell::{model_call, stash_depth, stdout_of};
 pub use tool::{
     Context, Grant, Meta, Outcome, OwnerOf, ReadOf, ReadSpan, SLASH_TMP, Tool, call, ignored,
-    registry, retired,
+    registry, registry_lean, retired,
 };
 pub use tripwire::{kijin_witness, queue_witness, usage_witness};
 

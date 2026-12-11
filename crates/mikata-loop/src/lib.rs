@@ -94,6 +94,6 @@ pub use run::{
 };
 pub use sequence::validate;
 pub use session::{Queue, Session};
-pub use solo::{Law, SOLO_PROMPT, configure, solo, solo_as};
+pub use solo::{Law, SOLO_PROMPT, configure, lean_prompt, solo, solo_as};
 pub use stress::{Bench, Read, Reading, Signal, Stress, bench_of, muted};
 pub use verdict_tool::{VERDICT, VerdictTool};

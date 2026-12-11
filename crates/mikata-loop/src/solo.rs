@@ -198,10 +198,30 @@ pub fn solo(world: &Path, model: &str) -> (Body, Context) {
     solo_as(world, model, Law::On)
 }
 
+/// Bench step 92 only: the prompt naming only the tools of the lean frame
+/// ([`mikata_tools::registry_lean`]): no index, move, patch or glob.
+#[must_use]
+pub fn lean_prompt(system: &str) -> String {
+    system
+        .replace(
+            "Find what matters with the glob and grep tools, outline a file with index (its \
+             symbols and their line ranges) and read with the read tool",
+            "Find what matters with the grep tool and read with the read tool",
+        )
+        .replace(
+            "Change files with edit (an exact string, matched once), patch (a unified diff \
+             across files, all or none) or write (a whole file); rename with move; ",
+            "Change files with edit (an exact string, matched once) or write (a whole file); ",
+        )
+}
+
 /// [`solo`], its prompt carrying the world's law or not.
 #[must_use]
 pub fn solo_as(world: &Path, model: &str, law: Law) -> (Body, Context) {
     let mut system = SOLO_PROMPT.to_owned();
+    if std::env::var("MIKATA_EXP_LEAN_TOOLS").as_deref() == Ok("1") {
+        system = lean_prompt(&system);
+    }
     // The root by name: a body that knows where it stands does not spend calls finding out.
     // Escaped: a path is the human's, but a backtick or a newline in it must not break the line.
     let _ = write!(

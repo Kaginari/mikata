@@ -50,7 +50,14 @@ pub trait Tool: Send + Sync {
 /// Every tool, in the order the model sees them.
 #[must_use]
 pub fn registry() -> Vec<Box<dyn Tool>> {
-    vec![
+    registry_lean(std::env::var("MIKATA_EXP_LEAN_TOOLS").as_deref() == Ok("1"))
+}
+
+/// Bench step 92 only: with `lean` the four tools runs call least (index, move, patch, glob:
+/// under 2% of calls together) are left out of the frame.
+#[must_use]
+pub fn registry_lean(lean: bool) -> Vec<Box<dyn Tool>> {
+    let all: Vec<Box<dyn Tool>> = vec![
         Box::new(files::Read),
         Box::new(crate::index::Index),
         Box::new(files::Write),
@@ -61,7 +68,14 @@ pub fn registry() -> Vec<Box<dyn Tool>> {
         Box::new(files::Glob),
         Box::new(files::Grep),
         Box::new(shell::Bash),
-    ]
+    ];
+    if lean {
+        all.into_iter()
+            .filter(|t| !matches!(t.name(), "index" | "move" | "patch" | "glob"))
+            .collect()
+    } else {
+        all
+    }
 }
 
 /// The folder of a context's scratch its commands see as `/tmp` ([`Context::private_tmp`]).
