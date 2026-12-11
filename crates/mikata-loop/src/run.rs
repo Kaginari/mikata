@@ -1845,7 +1845,7 @@ impl Run {
     /// Hand the body `text` and run until it answers or stops; `on` sees text and tool starts as
     /// they stream.
     pub async fn ask(&mut self, text: &str, on: &mut (dyn FnMut(Event) + Send)) -> Ending {
-        self.compose(SafePoint::Ask);
+        self.compose(SafePoint::Ask, true);
         self.own_the_board();
         let text = &self.begin(text).await;
         push_user(
@@ -2090,11 +2090,11 @@ impl Run {
     }
 
     /// The changes asked of the units applied, when `at` is a safe point they allow, and each
-    /// journaled and said to the body.
-    fn compose(&mut self, at: SafePoint) {
+    /// journaled; said to the body too when `tell` ([`Run::reconcile_units`]).
+    fn compose(&mut self, at: SafePoint, tell: bool) {
         self.take_desk();
         if self.units.registry.pending() > 0 {
-            self.reconcile_units(at);
+            self.reconcile_units(at, tell);
         }
         self.list_desk();
     }
@@ -2213,11 +2213,15 @@ impl Run {
         ))
     }
 
-    /// The units' pending changes applied at `at`, journaled and said to the body.
-    fn reconcile_units(&mut self, at: SafePoint) {
+    /// The units' pending changes applied at `at`, journaled, and said to the body when `tell`: a
+    /// change while the session runs is a context update, but the composition a session opens
+    /// with is not. The body has seen nothing yet, so nothing changed for it, and a line naming a
+    /// unit it never had only asks it to wonder what it should do (step 87: Claude Haiku 5.5 read
+    /// seven such lines and said it "took no action on them").
+    fn reconcile_units(&mut self, at: SafePoint, tell: bool) {
         self.cx.world().clone_into(&mut self.units.cx.world);
         let rows = self.units.registry.reconcile(at, &mut self.units.cx);
-        for row in &rows {
+        for row in if tell { &rows[..] } else { &[] } {
             self.update(&format!(
                 "the unit `{}` {}{}",
                 row.id,
@@ -2280,9 +2284,10 @@ impl Run {
         self
     }
 
-    /// The changes asked so far applied now, as the session opens, journaled and said.
+    /// The changes asked so far applied now, as the session opens: journaled, never said to the
+    /// body, which opens with the composition as its own.
     pub fn compose_at_open(&mut self) {
-        self.compose(SafePoint::Session);
+        self.compose(SafePoint::Session, false);
     }
 
     /// Asks for the unit `id` on or off, at its next safe point: the human's `/unit`, `/plugin`,
@@ -5137,7 +5142,7 @@ impl Run {
             });
         }
         push_user(&mut self.messages, results);
-        self.compose(SafePoint::Batch);
+        self.compose(SafePoint::Batch, true);
         if interrupted {
             return Some(Ending::Interrupted);
         }
