@@ -15,6 +15,7 @@ mod pinned;
 pub mod plugin;
 pub mod secrets;
 pub mod shell;
+pub mod tests_tool;
 pub mod tool;
 mod tripwire;
 

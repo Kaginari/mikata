@@ -141,6 +141,41 @@ reader that writes it; and the list of what changed when an answer lands
   answering earned no pass on two codebases and two bodies, and cost about a fifth more a pass;
   it stays a switch away ([plugins: where it stands](experimental/plugins.md#where-it-stands)).
 
+## Next: toolboxes, and a recipe for each project
+
+The owner's idea, 11 December 2026: a small core of tools always loaded, and toolboxes loaded
+for the task at hand. Read first from 119 bench runs (11,645 tool calls): the body does 66% to 75%
+of everything through `bash`; index, move, patch and glob together take under 2% of calls; running
+the tests is bash's largest job (14 to 21 times a run), and 9% to 14% of those calls fail before
+testing anything (a module not found, the wrong runner, a wrong flag).
+
+- **Built: the tests toolbox, off by default** (`--profile tests`, or `+tests`). A unit of the
+  frame: as the session opens it adds the `run_tests` tool and one line to the prompt. The body
+  names a target (a file, a test, or nothing for every test) and gets back the command run, the
+  counts and the first two failures. Python (pytest when the project is configured for it and it
+  is installed, else unittest), JavaScript (mocha, jest, vitest: the project's own unit-test
+  script for every test, never one that also runs the linter) and Go.
+- **Built: a recipe for each project, discovered or learned, never coded.** How a project runs
+  its tests is kept in `.mikata/tests.json`, where you can read and change it: written the first
+  time from the project's own files, or, when they say nothing, learned from the first `bash`
+  command the body ran that ran the tests. The toolbox knows how tests run, not which exist:
+  tests added with a new feature are found by the same command. A recipe you wrote is never
+  overwritten. A case the tests do not hold is the `Done when` list's and your `--check`.
+- **Measured, with Claude Haiku 5.5 on the bare loop** (bench steps 93 and 94, bars written first):
+  on sqlglot's hard suite 13 of 16 passed with the toolbox against 10, used in every run, test
+  runs failing before they tested anything halved (0.62 a run against 1.31), $0.057 a run against
+  $0.062. On mathjs 19 of 20 against 18, used in every run, cheaper; there the failed test runs
+  rose (0.35 a run against 0.15), and none was the tool's: they were the body's own scratch
+  scripts importing names the library does not export. The body used `run_tests` for about one
+  test run in six and `bash` for the rest: the toolbox adds a way, it does not take one away.
+- **Not shown: a smaller core.** Taking the four least-used tools out passed 20 of 24 against 16,
+  at the same dollars a pass (bench step 92): within chance, so they stay.
+- **Next:** the toolbox screened on DeepSeek before it is on by default; then a "try it" toolbox
+  that runs a snippet against the project the right way (its import path, its module style),
+  for exactly those scratch scripts. Toolboxes are picked by rules from the project's files; a
+  decision model (TypeSafe's Jev) breaks only ties: read from the ask alone it told a hard task
+  from an easy one at 0.67 (bench step 91), not enough to drive. Other stacks come as plugins.
+
 ## Next: asks without examples
 
 The largest gap we have measured. An ask with examples of its expected output passed 4 times in

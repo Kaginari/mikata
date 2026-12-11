@@ -7935,3 +7935,13 @@ Append-only. One entry per landed change: task, files, gate, result, learned.
 - **Mine:** a duplicate start of step 88's lanes (killed within a minute), a lever check that read nothing (the guard hides a session's environment), and a fault in step 90's switch (content null) that cost two runs ($0.34). All in the notes.
 - Bench rows and notes: Kaginari/bench #89.
 
+### [2026-12-11T12:27:00+00:00] aibo Summoner — toolboxes and project recipes, planned with the owner
+- **The owner's idea:** a core of tools always loaded and toolboxes loaded for the task, chosen before the work; and, asked how a test toolbox stays right in other projects as they change: a recipe for each project, discovered from its files or learned from the first working command, kept in `.mikata/`.
+- **Read first (free):** 119 bench runs, 11,645 tool calls: bash 66–75%; index, move, patch, glob under 2% together; tests run 14–21 times a run, 9–14% of those fail before testing anything.
+- **In the roadmap** as in development; bench step 92 (the lean core) is running; the tests toolbox is next, each screened against the bare loop before it is a default.
+
+### [2026-12-11T15:07:00+00:00] aibo Summoner — the tests toolbox, built, off by default
+- **Screens first** (Haiku, bare loop): step 92, a lean core, not shown (20 vs 16 of 24, same $ a pass); step 93, run_tests on sqlglot-hard, met (13 vs 10 of 16, failed test runs halved, cheaper); step 94, on mathjs, met in part (19 vs 18; failed test runs up, none the tool's: the body's scratch scripts).
+- **Built:** a `tests` unit of the frame (off by default; profile `tests`), the `run_tests` tool, and the recipe in `.mikata/tests.json`: discovered from the files or learned by the unit from the first bash command that ran the tests; never written over.
+- **Held by tests:** runners read from files; targets named per runner; logs cut (unittest, pytest, mocha, Go); a recipe kept once and the human's winning; learned only from a command that ran the tests; the frame with and without the toolbox; the board's unit list. 1,128 tests of the four crates; lints clean.
+- **Next:** DeepSeek before a default; the "try it" toolbox.

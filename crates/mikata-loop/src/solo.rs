@@ -83,6 +83,11 @@ pub fn without_lessons(system: &str) -> String {
     system.replace(LESSONS, "")
 }
 
+/// The tests toolbox's line ([`crate::units::TESTS`]), added to the prompt when it is on.
+pub const TESTS_LINE: &str = "\n- Run the project's tests with run_tests: a file, one test, or nothing \
+for every test. It runs them the way the project does (its recipe, .mikata/tests.json) and gives \
+back the counts and the first failures. Use bash for everything else.";
+
 /// The `plan_lite` unit's one bullet ([`crate::units::PLAN_LITE`]), said in the place of the plan's
 /// two: the outputs the ask states are written down and checked, and nothing else — no paths, no
 /// chosen way, no plan at all for a change that states none. Maki's way of planning is a tool the
