@@ -35,6 +35,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ### Added
 
+- **The tests toolbox** (`--profile tests`, off by default): a `run_tests` tool that runs a file,
+  a test or every test the way the project does (Python, JavaScript, Go) and gives back the counts
+  and the first failures, from a recipe kept in `.mikata/tests.json`: discovered from the
+  project's files or learned from the first command that ran its tests; edit it and yours is used.
 - **A new Metrics page, read from what every ask did.** It replaces the old structured-coding
   page: six headline numbers (asks, landed share, dollars a landing, the median ask, cache hits,
   lines changed), every ask as a bar of model and tool time with how it ended, how asks end and

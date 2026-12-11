@@ -660,6 +660,11 @@ fn build(
     if off(crate::units::MEMORY) {
         body.system = crate::solo::without_lessons(&body.system);
     }
+    // The tests toolbox, asked for as the session opens: its line in the prompt, its tool below.
+    let tests_toolbox = on_at_open(config, &composition, crate::units::TESTS);
+    if tests_toolbox {
+        body.system.push_str(crate::solo::TESTS_LINE);
+    }
     let gate_said = !off(crate::units::GATE);
     let cx = if mode == Mode::Light {
         cx
@@ -709,6 +714,9 @@ fn build(
     let (caps, capped, unread, budget) = read_caps(config, &usage, &session_id)?;
     let mut tools = registry();
     tools.push(Box::new(crate::wear_tool::WearTool));
+    if tests_toolbox {
+        tools.push(Box::new(mikata_tools::tests_tool::RunTests));
+    }
     // Light-coding's body hands the harness its checks for a `Done when` list.
     if mode == Mode::Light {
         tools.push(Box::new(crate::done::CheckTool));

@@ -50,6 +50,7 @@ pub fn native(id: &str) -> Option<Box<dyn Unit<Cx>>> {
         }
         FOLD | STRESS => Some(switch(id, SafePoint::Batch, false)),
         WHAT_CHANGED => Some(switch(id, SafePoint::Ask, true)),
+        TESTS => Some(Box::new(Tests::new())),
         PLAN | PLAN_LITE => Some(Box::new(Switch::new(
             Manifest::new(id, env!("CARGO_PKG_VERSION"))
                 .safe_point(SafePoint::Session)
@@ -152,6 +153,7 @@ pub const PROFILES: &[(&str, &str)] = &[
     ("planned", "+plan"),
     ("prose", "+plan_lite"),
     ("small-fix", "-plan"),
+    ("tests", "+tests"),
 ];
 
 /// The build's profile `name`, as a composition.
@@ -168,10 +170,15 @@ pub fn profile(name: &str) -> Option<mikata_config::Composition> {
 pub const PLAN_LITE: &str = "plan_lite";
 
 /// The native units the default composition leaves off: asked for by name.
-pub const OPTIONAL: &[&str] = &[PLAN_LITE];
+pub const OPTIONAL: &[&str] = &[PLAN_LITE, TESTS];
 
 /// The units a session opens without unless the human's ask or global file switches them on.
-pub const OFF_BY_DEFAULT: &[&str] = &[PLAN, PLAN_LITE];
+pub const OFF_BY_DEFAULT: &[&str] = &[PLAN, PLAN_LITE, TESTS];
+
+/// The tests toolbox ([`mikata_tools::tests_tool`]): the `run_tests` tool and the prompt's line
+/// for it, as the session opens, off by default. While it is on, the first `bash` command that
+/// runs the project's tests is kept as the project's recipe when its files did not say how.
+pub const TESTS: &str = "tests";
 
 /// The ids of the native units, in the order the default composition loads them.
 pub const NATIVE: &[&str] = &[
@@ -479,6 +486,65 @@ impl Unit<Cx> for Returns {
                 }
             }
             _ => {}
+        }
+        Reply::Pass
+    }
+}
+
+/// The tests toolbox: its tool and its line are in the frame as the session opens (`open`); while
+/// the session runs it learns the project's recipe from the body's own test commands.
+pub struct Tests {
+    manifest: Manifest,
+}
+
+impl Tests {
+    /// The unit, as the composition loads it.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            manifest: Manifest::new(TESTS, env!("CARGO_PKG_VERSION"))
+                .at(Point::ToolAfter, Band::Native)
+                .safe_point(SafePoint::Session)
+                .frame(mikata_kernel::FramePolicy::Frame),
+        }
+    }
+}
+
+impl Default for Tests {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Unit<Cx> for Tests {
+    fn manifest(&self) -> &Manifest {
+        &self.manifest
+    }
+
+    fn activate(&mut self, _act: &mut Activation<'_, Cx>) -> Result<(), UnitError> {
+        Ok(())
+    }
+
+    fn on(&mut self, cx: &mut Cx, event: &Event) -> Reply {
+        if let Event::ToolAfter {
+            name,
+            input,
+            content,
+            ..
+        } = event
+            && name == "bash"
+        {
+            let command = input["command"].as_str().unwrap_or_default();
+            if let Some(kept) = mikata_tools::tests_tool::learn(&cx.world, command, content, false)
+            {
+                cx.beats.push(Beat::Warning {
+                    text: format!(
+                        "tests: kept as this project's recipe ({}): {}",
+                        mikata_tools::tests_tool::RECIPE,
+                        kept.all
+                    ),
+                });
+            }
         }
         Reply::Pass
     }
