@@ -7928,6 +7928,13 @@ Append-only. One entry per landed change: task, files, gate, result, learned.
 - **Not done by me:** a macOS archive run on a Mac; this host is Linux.
 - **Dropped from the to-do, with its reason:** closing the two plan screens left `open` in `bench/screens.jsonl`. The record never rewrites a verdict; the decision is a later screen of its own (`plan-as-the-default`), already there.
 
+### [2026-12-11T04:44:00+00:00] aibo Summoner — steps 88 to 90: the bare loop holds with Haiku, Jev cannot tell a hopeless run, replayed reasoning is not DeepSeek's slowness
+- **Step 88** (bar 2026-12-05, run 2026-12-11 once a new key came): bare silent at open 15 of 24 against the defaults' 17 with Claude Haiku 5.5 on sqlglot-hard, within the line: the bare loop is the reference on both bodies. The gap is task 01. Fix: #521.
+- **Step 89** (offline): Jev read 89 kept runs at 30/60/120 calls; AUC 0.52, 0.53, 0.37; no stop unit. The owner had asked when a Jev decision unit should come; this is the answer for stopping.
+- **Step 90**: without replayed reasoning DeepSeek wrote more a call in 3 of 4 tasks; stopped early at 10 of 16 by my decision; the switch stays off main. Next suspect for the 2.6x: the prompt and tool set.
+- **Mine:** a duplicate start of step 88's lanes (killed within a minute), a lever check that read nothing (the guard hides a session's environment), and a fault in step 90's switch (content null) that cost two runs ($0.34). All in the notes.
+- Bench rows and notes: Kaginari/bench #89.
+
 ### [2026-12-11T12:27:00+00:00] aibo Summoner — toolboxes and project recipes, planned with the owner
 - **The owner's idea:** a core of tools always loaded and toolboxes loaded for the task, chosen before the work; and, asked how a test toolbox stays right in other projects as they change: a recipe for each project, discovered from its files or learned from the first working command, kept in `.mikata/`.
 - **Read first (free):** 119 bench runs, 11,645 tool calls: bash 66–75%; index, move, patch, glob under 2% together; tests run 14–21 times a run, 9–14% of those fail before testing anything.
@@ -7938,4 +7945,3 @@ Append-only. One entry per landed change: task, files, gate, result, learned.
 - **Built:** a `tests` unit of the frame (off by default; profile `tests`), the `run_tests` tool, and the recipe in `.mikata/tests.json`: discovered from the files or learned by the unit from the first bash command that ran the tests; never written over.
 - **Held by tests:** runners read from files; targets named per runner; logs cut (unittest, pytest, mocha, Go); a recipe kept once and the human's winning; learned only from a command that ran the tests; the frame with and without the toolbox; the board's unit list. 1,128 tests of the four crates; lints clean.
 - **Next:** DeepSeek before a default; the "try it" toolbox.
-
