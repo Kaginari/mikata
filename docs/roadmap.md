@@ -141,6 +141,44 @@ reader that writes it; and the list of what changed when an answer lands
   answering earned no pass on two codebases and two bodies, and cost about a fifth more a pass;
   it stays a switch away ([plugins: where it stands](experimental/plugins.md#where-it-stands)).
 
+## Next: toolboxes, and a recipe for each project (in development)
+
+The owner's idea, 11 December 2026: a small core of tools always loaded, and toolboxes loaded
+for the task at hand. Read first from 119 bench runs (11,645 tool calls): the body does 66% to 75%
+of everything through `bash`; index, move, patch and glob together take under 2% of calls; running
+the tests is bash's largest job (14 to 21 times a run), and 9% to 14% of those calls fail before
+testing anything (a module not found, the wrong runner, a wrong flag). So:
+
+- **A core, always loaded:** read, edit, write, grep, delete and bash. Bash is in every session,
+  so a toolbox chosen wrong costs little: the body does the job through bash, as it does today.
+  Bench step 92 measures whether the four least-used tools leave the core.
+- **A toolbox adds tools, never takes core ones away.** Each is a unit that names its category,
+  the tools it brings and when it applies. It is chosen once, as the session opens: the tool list
+  is the frame's cached prefix, and changing it mid-session pays it again on every call.
+- **Picked by rules first.** Most of the choice is in the project's own files: `pyproject.toml`
+  or `pytest.ini`, `package.json`'s `test` script, `go.mod`, `Cargo.toml`, a Makefile's `test`
+  target. A decision model (TypeSafe's Jev) only breaks ties the files cannot settle; read from the
+  ask alone, it told a hard task from an easy one at 0.67 (bench step 91), not enough to drive.
+  Every choice is journaled, the data a learned picker would need.
+- **The first toolbox: tests.** One `run_tests` tool a language (Python, JavaScript, Go): the
+  body names a target (a file, a test, or nothing for all) and gets back the counts and the
+  first failure, run the way the project runs it.
+- **A recipe for each project, discovered or learned, never coded.** The toolbox encodes how a
+  project runs its tests, not which tests exist: tests added with a new feature are found by the
+  same command. When the files do not say how (a monorepo, tests only inside a container, a
+  script of the project's own), the body runs its tests through bash as today, and the first
+  command that works is offered as the project's recipe, kept in `.mikata/` where you can read
+  and change it, like the pinned verify line. A recipe that stops working (a new framework, a
+  dependency gone) is said to be one that cannot run, and the body falls back to bash and learns
+  it again. A stale recipe costs a call, never a wrong answer.
+- **A case the tests do not hold** is not the tests toolbox's: it is the `Done when` list's and
+  your `--check`, and next a "try it" toolbox that runs a snippet against the project the right
+  way (its import path, its module style): running code is another 9% to 21% of bash, and two of
+  the bench's worst failures were checks that could not load the library their code had fixed.
+- **Other stacks come as plugins**, written by anyone, through the plugin kernel's tools grant.
+- **Each toolbox is screened against the bare loop** before it is on by default, on two codebases
+  at least: used by the body, fewer failed calls or calls, no pass lost. One nobody calls is cut.
+
 ## Next: asks without examples
 
 The largest gap we have measured. An ask with examples of its expected output passed 4 times in

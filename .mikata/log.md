@@ -7927,3 +7927,9 @@ Append-only. One entry per landed change: task, files, gate, result, learned.
 - **Published** on the owner's word ("publish"). Then `install.sh` from the tag, pinned and latest, under a throwaway HOME: `mikata 1.4.0`, `mikatad 1.4.0 (67be2f9887)` both ways.
 - **Not done by me:** a macOS archive run on a Mac; this host is Linux.
 - **Dropped from the to-do, with its reason:** closing the two plan screens left `open` in `bench/screens.jsonl`. The record never rewrites a verdict; the decision is a later screen of its own (`plan-as-the-default`), already there.
+
+### [2026-12-11T12:27:00+00:00] aibo Summoner — toolboxes and project recipes, planned with the owner
+- **The owner's idea:** a core of tools always loaded and toolboxes loaded for the task, chosen before the work; and, asked how a test toolbox stays right in other projects as they change: a recipe for each project, discovered from its files or learned from the first working command, kept in `.mikata/`.
+- **Read first (free):** 119 bench runs, 11,645 tool calls: bash 66–75%; index, move, patch, glob under 2% together; tests run 14–21 times a run, 9–14% of those fail before testing anything.
+- **In the roadmap** as in development; bench step 92 (the lean core) is running; the tests toolbox is next, each screened against the bare loop before it is a default.
+
