@@ -50,7 +50,7 @@ pub trait Tool: Send + Sync {
 /// Every tool, in the order the model sees them.
 #[must_use]
 pub fn registry() -> Vec<Box<dyn Tool>> {
-    vec![
+    let mut all: Vec<Box<dyn Tool>> = vec![
         Box::new(files::Read),
         Box::new(crate::index::Index),
         Box::new(files::Write),
@@ -61,7 +61,12 @@ pub fn registry() -> Vec<Box<dyn Tool>> {
         Box::new(files::Glob),
         Box::new(files::Grep),
         Box::new(shell::Bash),
-    ]
+    ];
+    // Bench step 93 only: the tests toolbox's prototype, behind its switch.
+    if std::env::var("MIKATA_EXP_TESTS_TOOL").as_deref() == Ok("1") {
+        all.push(Box::new(crate::tests_tool::RunTests));
+    }
+    all
 }
 
 /// The folder of a context's scratch its commands see as `/tmp` ([`Context::private_tmp`]).

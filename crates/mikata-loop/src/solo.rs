@@ -202,6 +202,14 @@ pub fn solo(world: &Path, model: &str) -> (Body, Context) {
 #[must_use]
 pub fn solo_as(world: &Path, model: &str, law: Law) -> (Body, Context) {
     let mut system = SOLO_PROMPT.to_owned();
+    // Bench step 93 only: the tests toolbox's prototype is offered, and said.
+    if std::env::var("MIKATA_EXP_TESTS_TOOL").as_deref() == Ok("1") {
+        system.push_str(
+            "\n- Run the project's tests with run_tests: a file, one test, or nothing for every \
+             test. It runs them the way the project does and gives back the counts and the first \
+             failures. Use bash for everything else.",
+        );
+    }
     // The root by name: a body that knows where it stands does not spend calls finding out.
     // Escaped: a path is the human's, but a backtick or a newline in it must not break the line.
     let _ = write!(
