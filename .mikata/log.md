@@ -7933,3 +7933,9 @@ Append-only. One entry per landed change: task, files, gate, result, learned.
 - **Read first (free):** 119 bench runs, 11,645 tool calls: bash 66–75%; index, move, patch, glob under 2% together; tests run 14–21 times a run, 9–14% of those fail before testing anything.
 - **In the roadmap** as in development; bench step 92 (the lean core) is running; the tests toolbox is next, each screened against the bare loop before it is a default.
 
+### [2026-12-11T15:07:00+00:00] aibo Summoner — the tests toolbox, built, off by default
+- **Screens first** (Haiku, bare loop): step 92, a lean core, not shown (20 vs 16 of 24, same $ a pass); step 93, run_tests on sqlglot-hard, met (13 vs 10 of 16, failed test runs halved, cheaper); step 94, on mathjs, met in part (19 vs 18; failed test runs up, none the tool's: the body's scratch scripts).
+- **Built:** a `tests` unit of the frame (off by default; profile `tests`), the `run_tests` tool, and the recipe in `.mikata/tests.json`: discovered from the files or learned by the unit from the first bash command that ran the tests; never written over.
+- **Held by tests:** runners read from files; targets named per runner; logs cut (unittest, pytest, mocha, Go); a recipe kept once and the human's winning; learned only from a command that ran the tests; the frame with and without the toolbox; the board's unit list. 1,128 tests of the four crates; lints clean.
+- **Next:** DeepSeek before a default; the "try it" toolbox.
+

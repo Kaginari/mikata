@@ -158,7 +158,11 @@ Every part of the loop is a **unit** you can switch on or off: memory, the end g
 signals, the approval card, the secret files, a plan before code, and more. A **profile** names a
 mix for a kind of work: `--profile planned` turns on a written plan before any code, which is off
 by default because on our bench it cost more and won no pass
-([the bench](archive/bench-2026-11.md#the-plan-measured-again)). A **plugin** is a unit of your own: a program that
+([the bench](archive/bench-2026-11.md#the-plan-measured-again)). `--profile tests` turns on the
+**tests toolbox**: a `run_tests` tool that runs the project's tests the way the project does and
+gives back the counts and the first failures, from a **recipe** kept in `.mikata/tests.json`,
+discovered from the project's files or learned from the first command that ran its tests; edit it
+and Mikata uses yours ([the roadmap](roadmap.md#next-toolboxes-and-a-recipe-for-each-project)). A **plugin** is a unit of your own: a program that
 speaks MCP, run in the sandbox ([plugins](experimental/plugins.md)).
 
 Switch units in the board's **Harness Builder**, with `/unit on|off <name>` in the terminal app,
