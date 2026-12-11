@@ -35,6 +35,54 @@ pub enum Runner {
     Pytest,
     /// Python's own unittest.
     Unittest,
+    /// JavaScript with mocha in its `package.json` (its `.mocharc` is read by mocha itself).
+    Mocha,
+    /// JavaScript with jest.
+    Jest,
+    /// JavaScript with vitest.
+    Vitest,
+    /// Go: `go test`.
+    GoTest,
+}
+
+/// The runner a JavaScript project's `package.json` names among its dependencies, if any.
+fn node_runner(world: &Path) -> Option<Runner> {
+    let text = std::fs::read_to_string(world.join("package.json")).ok()?;
+    let v: Value = serde_json::from_str(&text).ok()?;
+    let has = |name: &str| {
+        ["devDependencies", "dependencies"]
+            .iter()
+            .any(|k| v[*k].get(name).is_some())
+    };
+    if has("mocha") {
+        Some(Runner::Mocha)
+    } else if has("vitest") {
+        Some(Runner::Vitest)
+    } else if has("jest") {
+        Some(Runner::Jest)
+    } else {
+        None
+    }
+}
+
+/// The command a JavaScript project's own scripts run its unit tests with, when one of them is
+/// the runner alone (`"test:src": "mocha test/unit-tests"`): what every test means there. A
+/// script that chains others (`npm run … && npm run lint`) is not taken: it runs more than tests.
+fn node_all(world: &Path, runner: Runner) -> Option<String> {
+    let text = std::fs::read_to_string(world.join("package.json")).ok()?;
+    let v: Value = serde_json::from_str(&text).ok()?;
+    let bin = match runner {
+        Runner::Mocha => "mocha",
+        Runner::Jest => "jest",
+        Runner::Vitest => "vitest",
+        _ => return None,
+    };
+    let scripts = v["scripts"].as_object()?;
+    ["test:src", "test:unit", "unit", "test"]
+        .iter()
+        .filter_map(|k| scripts.get(*k).and_then(Value::as_str))
+        .find(|s| s.starts_with(bin) && !s.contains("&&") && !s.contains(';'))
+        .map(|s| format!("npx {s}"))
 }
 
 /// The runner a Python project's files name, or `None` for a project that is not one.
@@ -42,6 +90,12 @@ pub enum Runner {
 #[must_use]
 pub fn runner(world: &Path, pytest_installed: impl FnOnce() -> bool) -> Option<Runner> {
     let has = |name: &str| world.join(name).is_file();
+    if has("go.mod") {
+        return Some(Runner::GoTest);
+    }
+    if let Some(node) = node_runner(world) {
+        return Some(node);
+    }
     let says = |name: &str, needle: &str| {
         std::fs::read_to_string(world.join(name)).is_ok_and(|t| t.contains(needle))
     };
@@ -69,6 +123,7 @@ pub fn target_for(runner: Runner, target: &str) -> String {
     let target = target.trim();
     match runner {
         Runner::Pytest => target.replace(".py.", ".py::"),
+        Runner::Mocha | Runner::Jest | Runner::Vitest | Runner::GoTest => target.to_owned(),
         Runner::Unittest => {
             let (path, rest) = target.split_once("::").unwrap_or((target, ""));
             let module = path
@@ -87,9 +142,32 @@ pub fn target_for(runner: Runner, target: &str) -> String {
 /// The command that runs `target` (all tests when empty) with `runner`.
 #[must_use]
 pub fn command(runner: Runner, target: &str) -> String {
+    command_in(runner, target, None)
+}
+
+/// [`command`], with what the project's own scripts call every test (`all`), if they say.
+#[must_use]
+pub fn command_in(runner: Runner, target: &str, all: Option<&str>) -> String {
     let target = target.trim();
     let quoted = |t: &str| format!("'{}'", t.replace('\'', r"'\''"));
     match runner {
+        Runner::Mocha | Runner::Jest | Runner::Vitest if target.is_empty() => all.map_or_else(
+            || match runner {
+                Runner::Mocha => "npx mocha".to_owned(),
+                Runner::Jest => "npx jest".to_owned(),
+                _ => "npx vitest run".to_owned(),
+            },
+            str::to_owned,
+        ),
+        Runner::Mocha => format!("npx mocha {}", quoted(target)),
+        Runner::Jest => format!("npx jest {}", quoted(target)),
+        Runner::Vitest => format!("npx vitest run {}", quoted(target)),
+        // A Go target is a package (./parser) or a package and a test name (./parser TestX).
+        Runner::GoTest if target.is_empty() => "go test ./...".to_owned(),
+        Runner::GoTest => match target.split_once(char::is_whitespace) {
+            Some((pkg, name)) => format!("go test {} -run {}", quoted(pkg), quoted(name.trim())),
+            None => format!("go test {}", quoted(target)),
+        },
         Runner::Pytest if target.is_empty() => {
             "python3 -m pytest -q -x --no-header -p no:cacheprovider".into()
         }
@@ -105,6 +183,20 @@ pub fn command(runner: Runner, target: &str) -> String {
     }
 }
 
+/// Whether a line opens one of mocha's numbered failures: `  1) suite`.
+fn is_mocha_failure(line: &str) -> bool {
+    let l = line.trim_start();
+    let digits = l.chars().take_while(char::is_ascii_digit).count();
+    digits > 0 && line.starts_with("  ") && l[digits..].starts_with(") ")
+}
+
+/// Whether a line is a count mocha prints: `  12 passing (3s)`.
+fn is_count(line: &str, words: &[&str]) -> bool {
+    let l = line.trim();
+    let mut it = l.split_whitespace();
+    matches!((it.next(), it.next()), (Some(n), Some(w)) if n.chars().all(|c| c.is_ascii_digit()) && words.contains(&w))
+}
+
 /// A test log made short: the summary lines, and the first failures whole up to a point.
 #[must_use]
 pub fn compact(log: &str) -> String {
@@ -117,6 +209,8 @@ pub fn compact(log: &str) -> String {
             l.starts_with("FAIL: ")
                 || l.starts_with("ERROR: ")
                 || (l.starts_with("____") && l.ends_with("____"))
+                || l.starts_with("--- FAIL: ")
+                || is_mocha_failure(l)
         })
         .map(|(i, _)| i)
         .collect();
@@ -130,6 +224,10 @@ pub fn compact(log: &str) -> String {
                     && l.starts_with('=')
                 || l.starts_with("ModuleNotFoundError")
                 || l.starts_with("ImportError")
+                || is_count(l, &["passing", "failing", "pending"])
+                || l.starts_with("ok  \t")
+                || l.starts_with("FAIL\t")
+                || l.starts_with("Tests:")
         })
         .copied()
         .collect();
@@ -166,10 +264,11 @@ impl Tool for RunTests {
     }
 
     fn description(&self) -> &'static str {
-        "Run the project's tests the way the project runs them, and get back the command run, \
-         the counts and the first failures. `target`: a test file (tests/test_x.py), one test \
-         (tests/test_x.py::TestX::test_y, or tests.test_x.TestX.test_y), or empty for every test. \
-         For anything else, use bash."
+        "Run the project's tests the way the project runs them (pytest or unittest, mocha, jest, \
+         vitest, go test), and get back the command run, the counts and the first failures. \
+         `target`: a test file (tests/test_x.py, test/unit-tests/x.test.js), one test \
+         (tests/test_x.py::TestX::test_y), a Go package and test (./parser TestX), or empty for \
+         every test. For anything else, use bash."
     }
 
     fn schema(&self) -> Value {
@@ -212,11 +311,12 @@ impl Tool for RunTests {
         };
         let Some(found) = found else {
             return Outcome::error(
-                "this project's files do not say how its tests run (no pyproject.toml, setup.py \
-                 or setup.cfg): run them with bash.",
+                "this project's files do not say how its tests run (no go.mod, no test runner in \
+                 package.json, no pyproject.toml, setup.py or setup.cfg): run them with bash.",
             );
         };
-        let cmd = command(found, &target);
+        let all = node_all(&world, found);
+        let cmd = command_in(found, &target, all.as_deref());
         let ran = shell.run(
             json!({"command": format!("{cmd} 2>&1"), "timeout_ms": DEADLINE_MS}),
             cx,
@@ -273,6 +373,52 @@ mod tests {
         assert_eq!(
             command(Runner::Pytest, "tests/test_x.py"),
             "python3 -m pytest -q --no-header -p no:cacheprovider 'tests/test_x.py'"
+        );
+    }
+
+    #[test]
+    fn javascript_and_go_projects_are_read_from_their_files() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(
+            d.path().join("package.json"),
+            r#"{"scripts": {"test": "npm run test:src && npm run lint", "test:src": "mocha test/unit-tests"}, "devDependencies": {"mocha": "1"}}"#,
+        )
+        .unwrap();
+        assert_eq!(runner(d.path(), || true), Some(Runner::Mocha));
+        // Every test is the project's own unit-test script, never the one that also lints.
+        assert_eq!(
+            super::node_all(d.path(), Runner::Mocha).as_deref(),
+            Some("npx mocha test/unit-tests")
+        );
+        assert_eq!(
+            super::command_in(Runner::Mocha, "test/unit-tests/x.test.js", None),
+            "npx mocha 'test/unit-tests/x.test.js'"
+        );
+        let g = tempfile::tempdir().unwrap();
+        std::fs::write(g.path().join("go.mod"), "module x\n").unwrap();
+        assert_eq!(runner(g.path(), || true), Some(Runner::GoTest));
+        assert_eq!(
+            command(Runner::GoTest, "./parser TestTable"),
+            "go test './parser' -run 'TestTable'"
+        );
+        assert_eq!(command(Runner::GoTest, ""), "go test ./...");
+    }
+
+    #[test]
+    fn mocha_and_go_logs_are_cut_too() {
+        let mocha = "  ....\n\n  3 passing (2s)\n  1 failing\n\n  1) rightLogShift\n       shifts:\n     AssertionError: 4 == 5\n";
+        let out = compact(mocha);
+        assert!(
+            out.contains("1) rightLogShift")
+                && out.contains("3 passing")
+                && out.contains("1 failing"),
+            "{out}"
+        );
+        let go = "--- FAIL: TestTable (0.00s)\n    table_test.go:12: got 1\nFAIL\nFAIL\tgithub.com/x/y\t0.01s\n";
+        let out = compact(go);
+        assert!(
+            out.contains("--- FAIL: TestTable") && out.contains("FAIL\tgithub.com/x/y"),
+            "{out}"
         );
     }
 
