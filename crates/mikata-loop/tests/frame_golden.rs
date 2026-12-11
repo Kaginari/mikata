@@ -326,3 +326,33 @@ async fn the_plan_lite_takes_the_plans_place() {
         "the one bullet in the plan's place, every other line as it was"
     );
 }
+
+/// The tests toolbox, asked for as the session opens, brings its tool and its one line; a session
+/// that does not ask for it has neither, and its frame is as it was.
+#[tokio::test]
+async fn the_tests_toolbox_brings_its_tool_and_its_line_only_when_asked() {
+    let text = |v: &Value| v["system"][0]["text"].as_str().unwrap().to_owned();
+    let names = |v: &Value| -> Vec<String> {
+        v["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|t| t["name"].as_str().map(str::to_owned))
+            .collect()
+    };
+    let on = frame_with(
+        &world("tests-toolbox", &[]),
+        None,
+        &[("MIKATA_UNITS", "+tests")],
+    )
+    .await;
+    let off = frame_with(&world("tests-toolbox-off", &[]), None, &[]).await;
+    assert!(
+        names(&on).iter().any(|n| n == "run_tests"),
+        "{:?}",
+        names(&on)
+    );
+    assert!(!names(&off).iter().any(|n| n == "run_tests"));
+    assert!(text(&on).contains(mikata_loop::solo::TESTS_LINE.trim_start()));
+    assert!(!text(&off).contains("run_tests"));
+}

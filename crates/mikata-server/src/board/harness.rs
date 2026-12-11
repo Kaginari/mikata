@@ -152,12 +152,19 @@ mod tests {
         assert!(!plan.on, "the plan is off unless asked for");
         let lite = h.units.iter().find(|u| u.id == "plan_lite").unwrap();
         assert!(!lite.on && lite.frame, "plan_lite is listed, off");
+        let tests = h.units.iter().find(|u| u.id == "tests").unwrap();
+        assert!(!tests.on && tests.frame, "the tests toolbox is listed, off");
         assert!(
             h.units
                 .iter()
-                .filter(|u| u.id != "plan" && u.id != "plan_lite")
+                .filter(|u| !["plan", "plan_lite", "tests"].contains(&u.id.as_str()))
                 .all(|u| u.on),
             "every other native unit is on"
+        );
+        assert!(
+            h.profiles
+                .iter()
+                .any(|p| p.name == "tests" && p.units == "+tests")
         );
         assert!(
             h.profiles
