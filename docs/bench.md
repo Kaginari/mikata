@@ -222,12 +222,23 @@ xychart-beta
   twice the dollars there. Its failures are clauses the ask states plainly (an empty sparse matrix
   returned "strictly deep-equal", "dense and sparse"), not ambiguities a question settles. So Mikata
   does not ask questions before the work.
-- **The bare loop holds up with DeepSeek; with Haiku the units still earn a little.** On a suite
-  DeepSeek fails about half the time (eight sqlglot fixes, twice each), Mikata with every default
-  unit off except the four guards passed 9 of 16 with DeepSeek against its defaults' 48%, level
-  with Maki and OpenCode. With Claude Haiku 5.5 it passed 11 of 16 against the defaults' 14:
-  every bare failure was wrong code, not a broken loop. With DeepSeek, Mikata takes 2.6 times
-  Maki's time, bare or not.
+- **The bare loop holds up with both bodies.** On a suite of eight recent sqlglot fixes, Mikata
+  stripped to its four guards passed as many as its defaults with DeepSeek V4 Flash (9 of 16
+  against 11 of 23), and with Claude Haiku 5.5 15 of 24 against 17, within the line set first,
+  once the units it opens without are no longer said to the body as seven unexplained lines. The
+  whole gap with Haiku is one task, which the defaults pass every time. It is the reference every
+  unit is now measured against. With DeepSeek, Mikata takes 2.6 times Maki's time, bare or not:
+  the calls are as many, but DeepSeek writes about three times more a call. Sending it its own
+  earlier reasoning is not why (without it, it wrote more in three tasks of four).
+- **A decision model cannot yet tell a run going nowhere.** TypeSafe's Jev, shown kept runs at 30,
+  60 and 120 calls, ranked those that passed and those that failed no better than chance (0.52,
+  0.53): no stop rule is built. Runs still going at 120 calls mostly passed (21 of 24).
+- **The tests toolbox pays with Haiku, not yet with DeepSeek.** A `run_tests` tool reading the
+  project's own way of running its tests passed 13 of 16 against 10 with Claude Haiku 5.5 on
+  sqlglot and halved the test runs that fail before testing; on mathjs it held (19 of 20 against
+  18). With DeepSeek V4 Flash it held passes (4 of 8 each) but cost 12% more a run, over the line
+  set first, so it stays opt-in (`--profile tests`). Taking the four least-used tools out of the
+  frame was not shown to help (20 of 24 against 16, the same dollars a pass).
 - **A check has to run its line's case.** Over 3,483 checks the bench's bodies handed in, 169
   printed their own answer or ran another case; the `check` tool now refuses both.
 - **The list of what changed is worth reading.** In 18 of 26 failed prose runs a wrong value is

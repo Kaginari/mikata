@@ -7928,6 +7928,13 @@ Append-only. One entry per landed change: task, files, gate, result, learned.
 - **Not done by me:** a macOS archive run on a Mac; this host is Linux.
 - **Dropped from the to-do, with its reason:** closing the two plan screens left `open` in `bench/screens.jsonl`. The record never rewrites a verdict; the decision is a later screen of its own (`plan-as-the-default`), already there.
 
+### [2026-12-11T04:44:00+00:00] aibo Summoner — steps 88 to 90: the bare loop holds with Haiku, Jev cannot tell a hopeless run, replayed reasoning is not DeepSeek's slowness
+- **Step 88** (bar 2026-12-05, run 2026-12-11 once a new key came): bare silent at open 15 of 24 against the defaults' 17 with Claude Haiku 5.5 on sqlglot-hard, within the line: the bare loop is the reference on both bodies. The gap is task 01. Fix: #521.
+- **Step 89** (offline): Jev read 89 kept runs at 30/60/120 calls; AUC 0.52, 0.53, 0.37; no stop unit. The owner had asked when a Jev decision unit should come; this is the answer for stopping.
+- **Step 90**: without replayed reasoning DeepSeek wrote more a call in 3 of 4 tasks; stopped early at 10 of 16 by my decision; the switch stays off main. Next suspect for the 2.6x: the prompt and tool set.
+- **Mine:** a duplicate start of step 88's lanes (killed within a minute), a lever check that read nothing (the guard hides a session's environment), and a fault in step 90's switch (content null) that cost two runs ($0.34). All in the notes.
+- Bench rows and notes: Kaginari/bench #89.
+
 ### [2026-12-11T12:27:00+00:00] aibo Summoner — toolboxes and project recipes, planned with the owner
 - **The owner's idea:** a core of tools always loaded and toolboxes loaded for the task, chosen before the work; and, asked how a test toolbox stays right in other projects as they change: a recipe for each project, discovered from its files or learned from the first working command, kept in `.mikata/`.
 - **Read first (free):** 119 bench runs, 11,645 tool calls: bash 66–75%; index, move, patch, glob under 2% together; tests run 14–21 times a run, 9–14% of those fail before testing anything.
@@ -7939,3 +7946,7 @@ Append-only. One entry per landed change: task, files, gate, result, learned.
 - **Held by tests:** runners read from files; targets named per runner; logs cut (unittest, pytest, mocha, Go); a recipe kept once and the human's winning; learned only from a command that ran the tests; the frame with and without the toolbox; the board's unit list. 1,128 tests of the four crates; lints clean.
 - **Next:** DeepSeek before a default; the "try it" toolbox.
 
+### [2026-12-12T03:20:00+00:00] aibo Summoner — the tests toolbox with DeepSeek: stays opt-in
+- **Step 95** (DeepSeek V4 Flash at wafer/us, bare loop, sqlglot-hard dev ×1, main 5f248835, $6.78): passes 4 and 4 of 8, failed test runs 1.00 and 1.00 a run, dollars 112% of bare against a 110% bar: **missed**; `tests` stays a profile. run_tests used in 6 of 8 runs; DeepSeek ran the tests more with it, not less.
+- **Record:** steps 92 to 95 entered in `bench/screens.jsonl` under two new problems; their bars were in the bench notes before the runs and reach the record after them. Rows: Kaginari/bench #91.
+- **Next:** the "try it" toolbox, for the scratch scripts that fail before testing.
