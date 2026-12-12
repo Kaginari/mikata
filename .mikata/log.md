@@ -7945,3 +7945,8 @@ Append-only. One entry per landed change: task, files, gate, result, learned.
 - **Built:** a `tests` unit of the frame (off by default; profile `tests`), the `run_tests` tool, and the recipe in `.mikata/tests.json`: discovered from the files or learned by the unit from the first bash command that ran the tests; never written over.
 - **Held by tests:** runners read from files; targets named per runner; logs cut (unittest, pytest, mocha, Go); a recipe kept once and the human's winning; learned only from a command that ran the tests; the frame with and without the toolbox; the board's unit list. 1,128 tests of the four crates; lints clean.
 - **Next:** DeepSeek before a default; the "try it" toolbox.
+
+### [2026-12-12T03:20:00+00:00] aibo Summoner — the tests toolbox with DeepSeek: stays opt-in
+- **Step 95** (DeepSeek V4 Flash at wafer/us, bare loop, sqlglot-hard dev ×1, main 5f248835, $6.78): passes 4 and 4 of 8, failed test runs 1.00 and 1.00 a run, dollars 112% of bare against a 110% bar: **missed**; `tests` stays a profile. run_tests used in 6 of 8 runs; DeepSeek ran the tests more with it, not less.
+- **Record:** steps 92 to 95 entered in `bench/screens.jsonl` under two new problems; their bars were in the bench notes before the runs and reach the record after them. Rows: Kaginari/bench #91.
+- **Next:** the "try it" toolbox, for the scratch scripts that fail before testing.
