@@ -233,6 +233,12 @@ xychart-beta
 - **A decision model cannot yet tell a run going nowhere.** TypeSafe's Jev, shown kept runs at 30,
   60 and 120 calls, ranked those that passed and those that failed no better than chance (0.52,
   0.53): no stop rule is built. Runs still going at 120 calls mostly passed (21 of 24).
+- **The tests toolbox pays with Haiku, not yet with DeepSeek.** A `run_tests` tool reading the
+  project's own way of running its tests passed 13 of 16 against 10 with Claude Haiku 5.5 on
+  sqlglot and halved the test runs that fail before testing; on mathjs it held (19 of 20 against
+  18). With DeepSeek V4 Flash it held passes (4 of 8 each) but cost 12% more a run, over the line
+  set first, so it stays opt-in (`--profile tests`). Taking the four least-used tools out of the
+  frame was not shown to help (20 of 24 against 16, the same dollars a pass).
 - **A check has to run its line's case.** Over 3,483 checks the bench's bodies handed in, 169
   printed their own answer or ran another case; the `check` tool now refuses both.
 - **The list of what changed is worth reading.** In 18 of 26 failed prose runs a wrong value is

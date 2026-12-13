@@ -170,7 +170,11 @@ testing anything (a module not found, the wrong runner, a wrong flag).
   test run in six and `bash` for the rest: the toolbox adds a way, it does not take one away.
 - **Not shown: a smaller core.** Taking the four least-used tools out passed 20 of 24 against 16,
   at the same dollars a pass (bench step 92): within chance, so they stay.
-- **Next:** the toolbox screened on DeepSeek before it is on by default; then a "try it" toolbox
+- **Stays opt-in: with DeepSeek it held passes, not price** (bench step 95, bar written first):
+  4 of 8 passed each way, test runs failing before testing level (1.00 a run each), $0.448 a run
+  against $0.399, 112% against a 110% line. DeepSeek ran the tests more with the tool at hand, not
+  less. So `tests` is a profile you turn on, not a default.
+- **Next:** a "try it" toolbox
   that runs a snippet against the project the right way (its import path, its module style),
   for exactly those scratch scripts. Toolboxes are picked by rules from the project's files; a
   decision model (TypeSafe's Jev) breaks only ties: read from the ask alone it told a hard task
