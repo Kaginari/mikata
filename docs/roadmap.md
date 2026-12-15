@@ -174,9 +174,16 @@ testing anything (a module not found, the wrong runner, a wrong flag).
   4 of 8 passed each way, test runs failing before testing level (1.00 a run each), $0.448 a run
   against $0.399, 112% against a 110% line. DeepSeek ran the tests more with the tool at hand, not
   less. So `tests` is a profile you turn on, not a default.
-- **Next:** a "try it" toolbox
-  that runs a snippet against the project the right way (its import path, its module style),
-  for exactly those scratch scripts. Toolboxes are picked by rules from the project's files; a
+- **Built: the try toolbox, off by default** (`--profile try`, or `+try`). A `try_it` tool runs
+  a piece of Python or JavaScript at the project's root, on the interpreter's input, so imports
+  resolve as in its tests; when an import fails it says what the module does export. The prompt's
+  line names the import the project's tests use. The code goes through `bash`, so it is guarded
+  and sandboxed as the same command typed.
+- **Measured, with Claude Haiku 5.5 on mathjs** (bench step 96, bar written first): scratch
+  snippets failing on their import fell from 0.40 a run to 0.10, `try_it` was used in 18 of 20
+  runs, passes held (18 of 20 each), $0.010 a run against $0.013. Both failures left were
+  `try_it` calls answered with what the module exports. Next: a Python suite before a default.
+- **Next:** toolboxes are picked by rules from the project's files; a
   decision model (TypeSafe's Jev) breaks only ties: read from the ask alone it told a hard task
   from an easy one at 0.67 (bench step 91), not enough to drive. Other stacks come as plugins.
 

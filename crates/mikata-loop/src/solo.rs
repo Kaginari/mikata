@@ -88,6 +88,24 @@ pub const TESTS_LINE: &str = "\n- Run the project's tests with run_tests: a file
 for every test. It runs them the way the project does (its recipe, .mikata/tests.json) and gives \
 back the counts and the first failures. Use bash for everything else.";
 
+/// The try toolbox's line ([`crate::units::TRY`]), added to the prompt when it is on, with the
+/// import the project's tests use when its files say ([`mikata_tools::try_tool::tests_import`]).
+#[must_use]
+pub fn try_line(import: Option<&str>) -> String {
+    let mut s = String::from(
+        "\n- Try a piece of code against the project with try_it (Python or JavaScript): it runs \
+         at the project's root, so imports resolve as in its tests, and when an import fails it \
+         says what the module does export.",
+    );
+    if let Some(line) = import {
+        s.push_str(" This project's tests import it as: `");
+        s.push_str(line);
+        s.push('`');
+        s.push('.');
+    }
+    s
+}
+
 /// The `plan_lite` unit's one bullet ([`crate::units::PLAN_LITE`]), said in the place of the plan's
 /// two: the outputs the ask states are written down and checked, and nothing else — no paths, no
 /// chosen way, no plan at all for a change that states none. Maki's way of planning is a tool the

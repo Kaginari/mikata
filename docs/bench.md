@@ -239,6 +239,10 @@ xychart-beta
   18). With DeepSeek V4 Flash it held passes (4 of 8 each) but cost 12% more a run, over the line
   set first, so it stays opt-in (`--profile tests`). Taking the four least-used tools out of the
   frame was not shown to help (20 of 24 against 16, the same dollars a pass).
+- **The try toolbox cuts the scratch scripts that fail on their import.** With Claude Haiku 5.5
+  on mathjs, a `try_it` tool running a snippet at the project's root, told the tests' import,
+  took such failures from 0.40 a run to 0.10, used in 18 of 20 runs, passes level (18 of 20
+  each) at 77% of the dollars. Opt-in (`--profile try`) until a Python suite.
 - **A check has to run its line's case.** Over 3,483 checks the bench's bodies handed in, 169
   printed their own answer or ran another case; the `check` tool now refuses both.
 - **The list of what changed is worth reading.** In 18 of 26 failed prose runs a wrong value is
