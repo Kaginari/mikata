@@ -356,3 +356,38 @@ async fn the_tests_toolbox_brings_its_tool_and_its_line_only_when_asked() {
     assert!(text(&on).contains(mikata_loop::solo::TESTS_LINE.trim_start()));
     assert!(!text(&off).contains("run_tests"));
 }
+
+#[tokio::test]
+async fn the_try_toolbox_brings_its_tool_and_the_projects_import_only_when_asked() {
+    let text = |v: &Value| v["system"][0]["text"].as_str().unwrap().to_owned();
+    let names = |v: &Value| -> Vec<String> {
+        v["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|t| t["name"].as_str().map(str::to_owned))
+            .collect()
+    };
+    let files = [
+        ("package.json", "{}"),
+        ("src/index.js", ""),
+        ("test/a.test.js", "import lib from '../src/index.js'\n"),
+        ("test/b.test.js", "import lib from '../src/index.js'\n"),
+    ];
+    let on = frame_with(
+        &world("try-toolbox", &files),
+        None,
+        &[("MIKATA_UNITS", "+try")],
+    )
+    .await;
+    let off = frame_with(&world("try-toolbox-off", &files), None, &[]).await;
+    assert!(names(&on).iter().any(|n| n == "try_it"), "{:?}", names(&on));
+    assert!(!names(&off).iter().any(|n| n == "try_it"));
+    assert!(
+        text(&on)
+            .contains("This project's tests import it as: `import lib from './src/index.js'`."),
+        "{}",
+        text(&on)
+    );
+    assert!(!text(&off).contains("try_it"));
+}

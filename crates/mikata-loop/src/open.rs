@@ -665,6 +665,13 @@ fn build(
     if tests_toolbox {
         body.system.push_str(crate::solo::TESTS_LINE);
     }
+    // The try toolbox, likewise, its line saying how the project's tests import it.
+    let try_toolbox = on_at_open(config, &composition, crate::units::TRY);
+    if try_toolbox {
+        let import = try_import(world);
+        body.system
+            .push_str(&crate::solo::try_line(import.as_deref()));
+    }
     let gate_said = !off(crate::units::GATE);
     let cx = if mode == Mode::Light {
         cx
@@ -716,6 +723,9 @@ fn build(
     tools.push(Box::new(crate::wear_tool::WearTool));
     if tests_toolbox {
         tools.push(Box::new(mikata_tools::tests_tool::RunTests));
+    }
+    if try_toolbox {
+        tools.push(Box::new(mikata_tools::try_tool::TryIt));
     }
     // Light-coding's body hands the harness its checks for a `Done when` list.
     if mode == Mode::Light {
@@ -950,6 +960,12 @@ fn off_at_open(config: &Config, asked: &Composition, id: &str) -> bool {
             || config.unit(id).is_some_and(|u| !u.on && !u.from_world()),
             |c| !c.on,
         )
+}
+
+/// The import the project's tests use, in the project's language, for the try toolbox's line.
+fn try_import(world: &Path) -> Option<String> {
+    let lang = mikata_tools::try_tool::lang(world, "", "")?;
+    mikata_tools::try_tool::tests_import(world, lang)
 }
 
 /// Whether the human set the unit `id` on as the session opens: the last word of the composition

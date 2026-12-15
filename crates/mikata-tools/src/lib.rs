@@ -18,6 +18,7 @@ pub mod shell;
 pub mod tests_tool;
 pub mod tool;
 mod tripwire;
+pub mod try_tool;
 
 pub use attic::{Act, Attic, Conflict, Held, Restore, Snapshot, State};
 pub use classify::{

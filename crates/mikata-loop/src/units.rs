@@ -51,7 +51,7 @@ pub fn native(id: &str) -> Option<Box<dyn Unit<Cx>>> {
         FOLD | STRESS => Some(switch(id, SafePoint::Batch, false)),
         WHAT_CHANGED => Some(switch(id, SafePoint::Ask, true)),
         TESTS => Some(Box::new(Tests::new())),
-        PLAN | PLAN_LITE => Some(Box::new(Switch::new(
+        PLAN | PLAN_LITE | TRY => Some(Box::new(Switch::new(
             Manifest::new(id, env!("CARGO_PKG_VERSION"))
                 .safe_point(SafePoint::Session)
                 .frame(mikata_kernel::FramePolicy::Frame),
@@ -154,6 +154,7 @@ pub const PROFILES: &[(&str, &str)] = &[
     ("prose", "+plan_lite"),
     ("small-fix", "-plan"),
     ("tests", "+tests"),
+    ("try", "+try"),
 ];
 
 /// The build's profile `name`, as a composition.
@@ -170,15 +171,19 @@ pub fn profile(name: &str) -> Option<mikata_config::Composition> {
 pub const PLAN_LITE: &str = "plan_lite";
 
 /// The native units the default composition leaves off: asked for by name.
-pub const OPTIONAL: &[&str] = &[PLAN_LITE, TESTS];
+pub const OPTIONAL: &[&str] = &[PLAN_LITE, TESTS, TRY];
 
 /// The units a session opens without unless the human's ask or global file switches them on.
-pub const OFF_BY_DEFAULT: &[&str] = &[PLAN, PLAN_LITE, TESTS];
+pub const OFF_BY_DEFAULT: &[&str] = &[PLAN, PLAN_LITE, TESTS, TRY];
 
 /// The tests toolbox ([`mikata_tools::tests_tool`]): the `run_tests` tool and the prompt's line
 /// for it, as the session opens, off by default. While it is on, the first `bash` command that
 /// runs the project's tests is kept as the project's recipe when its files did not say how.
 pub const TESTS: &str = "tests";
+
+/// The try toolbox ([`mikata_tools::try_tool`]): the `try_it` tool and the prompt's line for it,
+/// with the import the project's tests use, as the session opens; off by default.
+pub const TRY: &str = "try";
 
 /// The ids of the native units, in the order the default composition loads them.
 pub const NATIVE: &[&str] = &[
