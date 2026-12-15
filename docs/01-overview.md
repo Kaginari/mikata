@@ -162,7 +162,9 @@ by default because on our bench it cost more and won no pass
 **tests toolbox**: a `run_tests` tool that runs the project's tests the way the project does and
 gives back the counts and the first failures, from a **recipe** kept in `.mikata/tests.json`,
 discovered from the project's files or learned from the first command that ran its tests; edit it
-and Mikata uses yours ([the roadmap](roadmap.md#next-toolboxes-and-a-recipe-for-each-project)). A **plugin** is a unit of your own: a program that
+and Mikata uses yours ([the roadmap](roadmap.md#next-toolboxes-and-a-recipe-for-each-project)). `--profile try` turns on the **try toolbox**: a `try_it` tool that runs a piece of Python or
+JavaScript at the project's root, imports resolving as in its tests, and says what a module
+exports when an import fails. A **plugin** is a unit of your own: a program that
 speaks MCP, run in the sandbox ([plugins](experimental/plugins.md)).
 
 Switch units in the board's **Harness Builder**, with `/unit on|off <name>` in the terminal app,
