@@ -1,7 +1,7 @@
 //! How each entry of the transcript reads, in Isekai's visual language: every message and call
 //! a raised panel ([`crate::kit::slab`]) with a coloured spine — the human's gold, the answer's
 //! cyan with `✦`, a tool's by its class — the reasoning a quiet block that hides to its turning head and folds to its duration,
-//! consecutive looks one compact card, the end gate one line with its counts. A pure function
+//! consecutive looks one compact card, the end gate a compact verdict with its counts. A pure function
 //! of the entry, the one before it, whether the next continues its panel, the theme, the width
 //! and the clock.
 
@@ -113,9 +113,9 @@ pub fn render(entry: &Entry, prev: Option<&Entry>, joins: bool, ctx: &Ctx<'_>) -
                 "NOT_VERIFIED" => t.p.gold,
                 _ => t.p.alarm,
             };
-            let line = verdict_line(verdict, *changed, failures, unverified, Slab::inner(w), t);
+            let lines = verdict_lines(verdict, *changed, failures, unverified, Slab::inner(w), t);
             let slab = Slab::new(Surface::card(t, Some(hue), TINT * 2.5));
-            out.extend(slab.render(vec![line], w));
+            out.extend(slab.render(lines, w));
         }
         Entry::Note(text) => out.extend(note(
             "· ",
@@ -349,16 +349,17 @@ pub fn elapsed(d: Duration) -> String {
     }
 }
 
-/// The end gate's verdict as one line: its mark, its word and its counts, the first failure
-/// after them, on a chip in the verdict's colour.
-fn verdict_line(
+/// Keep the first reason on the banner when it fits, otherwise give it a row of its own.
+fn verdict_lines(
     verdict: &str,
     changed: usize,
     failures: &[String],
     unverified: &[String],
     w: usize,
     t: &Theme,
-) -> Line<'static> {
+) -> Lines {
+    use crate::kit::text::{cells, line_cells, wrap};
+
     let (mark, word, hue) = match verdict {
         "PASS" => ("✓", "pass", t.success),
         "NOT_VERIFIED" => ("◌", "not verified", t.p.gold),
@@ -378,14 +379,22 @@ fn verdict_line(
     if !unverified.is_empty() {
         let _ = write!(counts, " · {} unverified", unverified.len());
     }
-    if let Some(first) = failures.first().or(unverified.first()) {
-        let _ = write!(counts, ": {}", one_line(first));
-    }
-    let line = Line::from(vec![
+    let mut banner = Line::from(vec![
         Span::styled(format!(" {mark} end gate · {word} "), chip),
         Span::styled(counts, t.muted()),
     ]);
-    crate::kit::text::truncate(line, w)
+    let reason = failures.first().or(unverified.first()).map(|s| one_line(s));
+    if let Some(first) = &reason
+        && line_cells(&banner) + 2 + cells(first) <= w
+    {
+        banner.push_span(Span::styled(format!(": {first}"), t.muted()));
+        return vec![banner];
+    }
+    let mut lines = wrap(&banner.spans, w);
+    if let Some(first) = reason {
+        lines.push(Line::styled(clip(&first, w), t.text()));
+    }
+    lines
 }
 
 /// The one-line summary of a call's input: its command, path (with the range read), pattern,
@@ -1147,6 +1156,31 @@ fn change_lines(c: &Change, input: &Value, inner: usize, t: &Theme, open: bool) 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn verdict_keeps_the_reason_visible_in_a_narrow_column() {
+        let ctx = super::Ctx {
+            theme: super::Theme::new(crate::theme::Variant::Dark),
+            width: 48,
+            frame: 0,
+            spinner: "",
+            me: "",
+            now: super::Duration::ZERO,
+            thinking: false,
+        };
+        let entry = super::Entry::Verdict {
+            verdict: "NOT_VERIFIED".into(),
+            changed: 1,
+            failures: vec![],
+            unverified: vec!["missing verifier for 味方".into()],
+        };
+        let lines = super::render(&entry, None, false, &ctx);
+        assert!(lines.iter().all(|l| l.width() <= ctx.width));
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.to_string().contains("missing verifier for 味方"))
+        );
+    }
 
     /// A host's reasoning with a break after every token, as a real journal kept it, reads as
     /// prose again; a list item keeps its line; prose that reads is untouched.

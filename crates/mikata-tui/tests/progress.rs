@@ -792,7 +792,7 @@ fn nothing_ticks_for_the_head() {
 }
 
 #[test]
-fn the_end_gate_is_one_line_and_a_toast() {
+fn the_end_gate_keeps_the_reason_on_resize_and_shows_a_toast() {
     let mut m = model();
     send(&mut m, "fix");
     ev(&mut m, Event::TurnStarted { text: "fix".into() });
@@ -813,6 +813,8 @@ fn the_end_gate_is_one_line_and_a_toast() {
         scr.contains("✗ end gate · fail  · 2 changed · 1 failed · 1 unverified: tests: 2 failed"),
         "{scr}"
     );
+    let narrow = screen(&mut m, 80, 24);
+    assert!(narrow.contains("tests: 2 failed"), "{narrow}");
     assert!(m.toast.is_some());
     for _ in 0..20 {
         tick(&mut m, 1.0 / 30.0);
