@@ -96,6 +96,49 @@ export function useAnnouncements(view: ChatView | undefined, asks: Live['asks'])
   }, [asks]);
 }
 
+export type SessionPane = 'Conversation' | 'Review' | 'Changes';
+
+export function SessionSwitch({
+  pane,
+  setPane,
+}: {
+  pane: SessionPane;
+  setPane: (name: SessionPane) => void;
+}) {
+  return (
+    <nav className="ss-switch" aria-label="Session view">
+      {(['Conversation', 'Review', 'Changes'] as const).map((name) => (
+        <button type="button" key={name} aria-pressed={name === pane} onClick={() => setPane(name)}>
+          {name}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function journalPane(view: ChatView, pane: SessionPane): ChatView {
+  if (pane === 'Conversation') return view;
+  const entries = view.entries.slice(
+    Math.max(
+      0,
+      view.entries.findLastIndex((e) => e.kind === 'user'),
+    ),
+  );
+  return {
+    ...view,
+    entries: entries.filter((e) => {
+      if (e.kind === 'user' || e.kind === 'ending' || e.kind === 'verdict') return true;
+      if (e.kind === 'changes') return pane === 'Changes';
+      return (
+        e.kind === 'tool' &&
+        (pane === 'Review'
+          ? e.call.name === 'bash'
+          : ['edit', 'multiedit', 'write', 'patch'].includes(e.call.name))
+      );
+    }),
+  };
+}
+
 /** A past chat, from its run journal: read-only, with a resume when it stopped. */
 export function PastChat({
   w,
@@ -109,6 +152,7 @@ export function PastChat({
   onSide: (s: Side | undefined) => void;
 }) {
   const load = useRun(w.id, run);
+  const [pane, setPane] = useState<SessionPane>('Conversation');
   const [view, setView] = useState<ChatView | undefined>(undefined);
   const [why, setWhy] = useState<string | undefined>(undefined);
   const [starting, setStarting] = useState(false);
@@ -181,6 +225,7 @@ export function PastChat({
           )
         )}
       </header>
+      {view && <SessionSwitch pane={pane} setPane={setPane} />}
       <div className="chat-body">
         {load.state === 'loading' && (
           <div className="chat-empty">
@@ -194,7 +239,7 @@ export function PastChat({
             </Empty>
           </div>
         )}
-        {view && <TranscriptView view={view} me="" />}
+        {view && <TranscriptView key={pane} view={journalPane(view, pane)} me="" />}
       </div>
       <div className="chat-foot">
         {load.state === 'ready' && (load.data.dropped > 0 || load.data.skipped.length > 0) && (

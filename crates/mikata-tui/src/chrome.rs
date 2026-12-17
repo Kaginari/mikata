@@ -1,7 +1,4 @@
-//! The chrome around the conversation: a header bar of chips, panels framed in the accent's
-//! gradient (Done when, Budgets, Checks, Guardrails, Units, Session), and a footer bar. Every
-//! colour comes from the theme: the gradient runs from the accent toward the human's colour,
-//! across the screen, so the panels' borders read as one sweep of light.
+//! The header, quiet panel frames, run details and keyboard hints.
 
 use std::time::Duration;
 
@@ -22,8 +19,7 @@ pub fn sweep(t: &Theme, x: u16, w: u16) -> Rgb {
     t.p.holo.mix(t.p.gold, f)
 }
 
-/// A panel: a heavy border in the gradient, its title bold on the top edge with a glyph before
-/// it, a few slashes at its right end, and its inside on the panel's surface. Returns the inside.
+/// Keep the section glyph in the accent colour and the frame in the background.
 pub fn panel(
     buf: &mut Buffer,
     area: Rect,
@@ -45,22 +41,8 @@ pub fn panel(
     }
     let (x0, x1, y0, y1) = (area.x, area.right() - 1, area.y, area.bottom() - 1);
     let edge = |buf: &mut Buffer, x: u16, y: u16, s: &str| {
-        // Studio keeps its frames calm: one quiet line, the gradient left to the header.
-        let c = if t.studio {
-            t.p.line.mix(t.p.text_muted, 0.35)
-        } else {
-            sweep(t, x, screen_w)
-        };
-        let cell = &mut buf[(x, y)];
-        cell.set_symbol(s);
-        cell.set_style(
-            Style::new()
-                .fg(c.color())
-                .bg(t.p.panel.color())
-                .add_modifier(Modifier::BOLD),
-        );
+        buf[(x, y)].set_symbol(s).set_fg(t.p.line.color());
     };
-    // Heavy lines, in the gradient at full strength: the frame is the screen's light.
     for x in x0..=x1 {
         let (top, bottom) = match x {
             _ if x == x0 => ("┏", "┗"),
@@ -91,110 +73,29 @@ pub fn panel(
         ),
         Span::styled(" ", Style::new().bg(t.p.panel.color())),
     ]);
-    let room = area.width.saturating_sub(8);
+    let room = area.width.saturating_sub(4);
     if !title.is_empty() {
         buf.set_line(area.x + 2, area.y, &truncate(head, room.into()), room);
     }
-    let title_cells = if title.is_empty() {
-        0
-    } else {
-        title.chars().count() + 6
-    };
-    hatch(buf, area, title_cells, t);
     inside
 }
 
-/// The hatch on a panel's top edge, at its right end: three large strokes, each a thick slant drawn
-/// as a pair of triangles (`◢◤`), each running from one of the brand's colours to the next — hot to
-/// coral, coral to amber, amber to gold. None on a panel too narrow for them beside its title.
-fn hatch(buf: &mut Buffer, area: Rect, title_cells: usize, t: &Theme) {
-    // Triangles, never blocks: no picture is built from block characters (the pictures test).
-    const STROKE: [&str; 2] = ["\u{25e2}", "\u{25e4}"];
-    const WIDTH: u16 = 3 * 2 + 2 * 2;
-    if usize::from(area.width) < title_cells + 6 + usize::from(WIDTH) + 2 {
-        return;
-    }
-    let stops = [
-        t.p.holo,
-        t.p.holo.mix(t.p.gold, 0.35),
-        t.p.holo.mix(t.p.gold, 0.7),
-        t.p.gold,
-    ];
-    let mut x = area.right().saturating_sub(WIDTH + 3);
-    for g in 0..3 {
-        for (i, glyph) in STROKE.iter().enumerate() {
-            let c = if i == 0 {
-                stops[g]
-            } else {
-                stops[g].mix(stops[g + 1], 0.6)
-            };
-            let cell = &mut buf[(x, area.y)];
-            cell.set_symbol(glyph);
-            cell.set_style(Style::new().fg(c.color()).bg(t.p.panel.color()));
-            x += 1;
-        }
-        if g < 2 {
-            for _ in 0..2 {
-                let gap = &mut buf[(x, area.y)];
-                gap.set_symbol(" ");
-                gap.set_style(Style::new().bg(t.p.panel.color()));
-                x += 1;
-            }
-        }
-    }
-}
-
-/// A bar filled with the gradient, cell by cell across the screen, `line` on its middle row in
-/// the page's colour (dark on the bright brand, light on the deep one): the header, as the
-/// board's header strip is. A span that carries its own face (a chip's pill) is turned inside
-/// out: the page's face, the pill's colour as its text.
-pub fn gradient_bar(buf: &mut Buffer, area: Rect, line: &Line<'static>, t: &Theme, screen_w: u16) {
-    if area.width == 0 || area.height == 0 {
+/// A single accent rule leaves the header text and status chips in their theme colours.
+pub fn header_bar(buf: &mut Buffer, area: Rect, line: &Line<'static>, t: &Theme, screen_w: u16) {
+    if area.width < 5 || area.height == 0 {
         return;
     }
     for y in area.y..area.bottom() {
         for x in area.x..area.right() {
             let cell = &mut buf[(x, y)];
             cell.reset();
-            cell.set_style(Style::new().bg(sweep(t, x, screen_w).color()));
+            cell.set_bg(t.p.panel.color()).set_fg(t.p.text.color());
+            if y == area.y && area.height > 1 {
+                cell.set_symbol("▔").set_fg(sweep(t, x, screen_w).color());
+            }
         }
     }
-    let ink = t.p.bg.color();
-    let spans: Vec<Span<'static>> = line
-        .spans
-        .iter()
-        .map(|s| {
-            let style = match s.style.bg {
-                Some(pill) => Style::new().fg(pill).bg(ink),
-                None => Style::new().fg(ink),
-            };
-            Span::styled(s.content.clone(), style.add_modifier(Modifier::BOLD))
-        })
-        .collect();
-    let row = area.y + area.height / 2;
-    let x = area.x + 2;
-    let w = area.width.saturating_sub(4);
-    // Each span over the gradient: its cells keep the bar's colour under them.
-    let mut at = x;
-    for s in spans {
-        if at >= x + w {
-            break;
-        }
-        for ch in s.content.chars() {
-            let cw = u16::try_from(cells(&ch.to_string())).unwrap_or(1);
-            if cw == 0 || at + cw > x + w {
-                continue;
-            }
-            let cell = &mut buf[(at, row)];
-            cell.set_symbol(&ch.to_string());
-            let mut style = s.style;
-            if style.bg.is_none() {
-                style = style.bg(sweep(t, at, screen_w).color());
-            }
-            cell.set_style(style);
-            at += cw;
-        }
-    }
+    buf.set_line(area.x + 2, area.y + area.height / 2, line, area.width - 4);
 }
 
 /// A chip: a quiet label and its value, bold.

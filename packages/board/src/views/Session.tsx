@@ -61,7 +61,7 @@ import { Markdown } from '../safe/Markdown.tsx';
 import { Safe } from '../safe/Safe.tsx';
 import { Approval } from '../ui/Approval.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { useAnnouncements } from './Chat.tsx';
+import { type SessionPane, SessionSwitch, useAnnouncements } from './Chat.tsx';
 import { logLines, Steps, stages, stamp } from './run.tsx';
 import { SessionUnits } from './SessionUnits.tsx';
 import './session.css';
@@ -85,7 +85,8 @@ export type Step =
       key: string;
       ok: boolean;
       word: string;
-      changed: number;
+      unchecked: boolean;
+      changed: readonly string[];
       unverified: readonly string[];
       failures: readonly string[];
     }
@@ -277,7 +278,8 @@ export function turns(view: ChatView | undefined, verify: readonly string[]): Tu
           key: e.key,
           ok: e.verdict === 'PASS',
           word: e.verdict,
-          changed: e.changed.length,
+          unchecked: e.unchecked === true,
+          changed: e.changed,
           failures: e.failures,
           unverified: e.unverified,
         });
@@ -408,7 +410,8 @@ function StepBody({
         <li className="mapp-step">
           <StepMark mark={s.mark} />
           <h3>
-            {s.mark === 'now' ? 'editing' : 'edited'} <Safe text={s.path} />
+            {s.mark === 'now' ? 'editing' : s.mark === 'failed' ? 'edit failed' : 'edited'}{' '}
+            <Safe text={s.path} />
           </h3>
           <div className="mapp-box">
             <p className="mapp-file">
@@ -416,7 +419,13 @@ function StepBody({
               {added !== undefined && <b data-status="ok">+{added}</b>}
               {removed > 0 && <b data-status="alarm">−{removed}</b>}
               <span className="mapp-chip" data-status="gold">
-                {isNew ? 'A added' : 'M modified'}
+                {s.mark === 'failed'
+                  ? 'Failed'
+                  : s.mark === 'now'
+                    ? 'Pending'
+                    : isNew
+                      ? 'A added'
+                      : 'M modified'}
               </span>
             </p>
             {shown.map((l) => (
@@ -437,7 +446,15 @@ function StepBody({
       return (
         <li className="mapp-step">
           <StepMark mark={s.mark} />
-          <h3>{s.verify ? 'running verify command…' : 'running a check…'}</h3>
+          <h3>
+            {s.mark === 'now'
+              ? s.verify
+                ? 'running verify command…'
+                : 'running a check…'
+              : s.mark === 'failed'
+                ? 'Command failed'
+                : 'Command completed'}
+          </h3>
           <div className="mapp-box">
             <p className="mapp-cmd">
               $ <Safe text={commandOf(s.call)} />
@@ -448,6 +465,12 @@ function StepBody({
               )}
             </p>
             {s.call.outcome && <Output text={s.call.outcome.content} />}
+            {s.call.outcome && s.call.outcome.content.trim().split('\n').length > 3 && (
+              <details className="ss-output">
+                <summary>Recorded output</summary>
+                <Safe text={s.call.outcome.content} lines />
+              </details>
+            )}
           </div>
         </li>
       );
@@ -559,13 +582,19 @@ function StepBody({
           </li>
         );
       }
+      if (s.unchecked)
+        return (
+          <li className="mapp-note" data-status="gold">
+            Landed without verification. No verify command ran.
+          </li>
+        );
       return (
         <li className="mapp-landed" data-ok={s.ok}>
           <Icon icon={Check} className="mapp-landed-icon" />
           <p>
             <b>Landed:</b>{' '}
             <Safe
-              text={`the end gate passed — your verify line ran green and no test was deleted or skipped${s.changed > 0 ? ` · ${s.changed} changed` : ''}.`}
+              text={`the end gate passed — your verify line ran green and no test was deleted or skipped${s.changed.length > 0 ? ` · ${s.changed.length} changed` : ''}.`}
             />
           </p>
         </li>
@@ -602,6 +631,7 @@ type State =
   | 'Checking'
   | 'Recovering'
   | 'Needs you'
+  | 'Unchecked'
   | 'Verified'
   | 'Blocked'
   | 'Failed'
@@ -616,6 +646,7 @@ const STATE_OF: Record<Phase, State> = {
   checking: 'Checking',
   waiting: 'Needs you',
   recovering: 'Recovering',
+  unchecked: 'Unchecked',
   verified: 'Verified',
   blocked: 'Blocked',
   failed: 'Failed',
@@ -844,6 +875,7 @@ function Screen({
   const [draft, setDraft] = useState('');
   const [configuring, setConfiguring] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [pane, setPane] = useState<SessionPane>('Conversation');
   const convo = useRef<HTMLElement>(null);
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
@@ -859,9 +891,10 @@ function Screen({
   const { shown, hidden } = useMemo(() => windowed(all, limit), [all, limit]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: follows the transcript as it grows
   useEffect(() => {
+    if (pane !== 'Conversation') return;
     const el = convo.current;
     if (el) el.scrollTo?.({ top: el.scrollHeight, behavior: 'smooth' });
-  }, [v?.entries.length, v?.streaming]);
+  }, [v?.entries.length, v?.streaming, pane]);
 
   const busy = v?.busy ?? false;
   const steps = (v?.entries ?? []).reduce(
@@ -932,10 +965,18 @@ function Screen({
     }
     if (!text || starting || !ready) return;
     setDraft('');
+    setPane('Conversation');
     if (steer && busy && live) void live.steer(text);
     else onAsk(text);
   };
 
+  const evidence: Step[] = [];
+  if (last && pane === 'Review') {
+    if (verdict) evidence.push(verdict);
+    evidence.push(...last.steps.filter((s) => s.kind === 'ending' || s.kind === 'run'));
+  } else if (last && pane === 'Changes') {
+    evidence.push(...last.steps.filter((s) => s.kind === 'edit' || s.kind === 'changes'));
+  }
   return (
     <div className="mapp ss" data-state={state}>
       <section className="ss-main" aria-label="Agent session">
@@ -1013,82 +1054,134 @@ function Screen({
           )}
         </header>
 
-        <section className="ss-convo" aria-label="The conversation" ref={convo}>
-          {all.length === 0 && (
-            <div className="ss-empty">
-              <span className="ss-orb" aria-hidden="true">
-                <Icon icon={Bot} />
-              </span>
-              <h2>
-                Ready in <Safe text={w.name} />
-              </h2>
-              <p>
-                Say what to change and how you will know it is done.{' '}
-                {guardsOff.includes('approval')
-                  ? 'Approval is off for this session: acts outside the workspace run without asking.'
-                  : 'Every act outside the workspace asks you first.'}
+        {last && <SessionSwitch pane={pane} setPane={setPane} />}
+        {pane !== 'Conversation' && last ? (
+          <section className="ss-convo ss-review" aria-label={pane} key={pane + last.key}>
+            <p className="ss-eyebrow">Latest ask</p>
+            <h2>
+              <Safe text={last.ask || 'Session activity'} />
+            </h2>
+            {pane === 'Review' && !verdict && <p>No verdict recorded yet.</p>}
+            {pane === 'Review' && doneNow.length > 0 && (
+              <details open>
+                <summary>Done when</summary>
+                <ul>
+                  {doneNow.map((line) => (
+                    <li key={line}>
+                      <Safe text={line} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            {pane === 'Changes' && verdict?.kind === 'verdict' && (
+              <details open>
+                <summary>Files reported by the end gate · {verdict.changed.length}</summary>
+                <ul>
+                  {verdict.changed.map((path) => (
+                    <li key={path}>
+                      <Safe text={path} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            {evidence.length === 0 && (
+              <p className="ss-muted">
+                {pane === 'Changes'
+                  ? 'No edits or before-and-after output recorded.'
+                  : 'No command output recorded.'}
               </p>
-            </div>
-          )}
-          {hidden > 0 && (
-            <button
-              type="button"
-              className="ss-earlier"
-              onClick={() => setLimit((l) => l + WINDOW)}
-            >
-              Show earlier steps <small>({hidden} more)</small>
-            </button>
-          )}
-          {shown.map((t, ti) => (
-            <article
-              key={t.key}
-              className="mapp-turn"
-              style={{ '--i': Math.min(ti, 6) } as CSSProperties}
-            >
-              {t.ask && (
-                <div className="ss-msg ss-msg-user">
-                  <p className="mapp-who">
-                    <Icon icon={User} /> You <time>{clock(t.began)}</time>
-                  </p>
-                  <div className="mapp-ask">
-                    <Safe text={t.ask} lines />
+            )}
+            <ol className="mapp-steps">
+              {evidence.map((s) => (
+                <StepView
+                  key={s.key}
+                  s={s}
+                  desk={desk}
+                  landed={landed}
+                  onRepair={s.key === repairAt ? repair : undefined}
+                />
+              ))}
+            </ol>
+          </section>
+        ) : (
+          <section className="ss-convo" aria-label="The conversation" ref={convo}>
+            {all.length === 0 && (
+              <div className="ss-empty">
+                <span className="ss-orb" aria-hidden="true">
+                  <Icon icon={Bot} />
+                </span>
+                <h2>
+                  Ready in <Safe text={w.name} />
+                </h2>
+                <p>
+                  Say what to change and how you will know it is done.{' '}
+                  {guardsOff.includes('approval')
+                    ? 'Approval is off for this session: acts outside the workspace run without asking.'
+                    : 'Every act outside the workspace asks you first.'}
+                </p>
+              </div>
+            )}
+            {hidden > 0 && (
+              <button
+                type="button"
+                className="ss-earlier"
+                onClick={() => setLimit((l) => l + WINDOW)}
+              >
+                Show earlier steps <small>({hidden} more)</small>
+              </button>
+            )}
+            {shown.map((t, ti) => (
+              <article
+                key={t.key}
+                className="mapp-turn"
+                style={{ '--i': Math.min(ti, 6) } as CSSProperties}
+              >
+                {t.ask && (
+                  <div className="ss-msg ss-msg-user">
+                    <p className="mapp-who">
+                      <Icon icon={User} /> You <time>{clock(t.began)}</time>
+                    </p>
+                    <div className="mapp-ask">
+                      <Safe text={t.ask} lines />
+                    </div>
                   </div>
-                </div>
-              )}
-              {t.steps.length > 0 && (
-                <div className="ss-msg">
-                  <p className="mapp-who mapp-who-body">
-                    <Icon icon={Bot} /> Mikata <time>{clock(t.began)}</time>
-                  </p>
-                  <ol className="mapp-steps">
-                    {t.steps.map((s) => (
-                      <StepView
-                        key={s.key}
-                        s={s}
-                        desk={desk}
-                        landed={t.key === last?.key && landed}
-                        onRepair={t.key === last?.key && s.key === repairAt ? repair : undefined}
-                      />
-                    ))}
-                  </ol>
-                </div>
-              )}
-            </article>
-          ))}
-          {v?.streaming && (
-            <div className="mapp-box mapp-answer ss-streaming">
-              <Markdown text={spoken(v.streaming)} />
-              <span className="ss-caret" aria-hidden="true" />
-            </div>
-          )}
-          {busy && (
-            <p className="mapp-working">
-              <Icon icon={LoaderCircle} className="mn-spin" /> working… {mmss(wall)} ·{' '}
-              {k(v?.turnTokens ?? 0)} tokens
-            </p>
-          )}
-        </section>
-
+                )}
+                {t.steps.length > 0 && (
+                  <div className="ss-msg">
+                    <p className="mapp-who mapp-who-body">
+                      <Icon icon={Bot} /> Mikata <time>{clock(t.began)}</time>
+                    </p>
+                    <ol className="mapp-steps">
+                      {t.steps.map((s) => (
+                        <StepView
+                          key={s.key}
+                          s={s}
+                          desk={desk}
+                          landed={t.key === last?.key && landed}
+                          onRepair={t.key === last?.key && s.key === repairAt ? repair : undefined}
+                        />
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </article>
+            ))}
+            {v?.streaming && (
+              <div className="mapp-box mapp-answer ss-streaming">
+                <Markdown text={spoken(v.streaming)} />
+                <span className="ss-caret" aria-hidden="true" />
+              </div>
+            )}
+            {busy && (
+              <p className="mapp-working">
+                <Icon icon={LoaderCircle} className="mn-spin" /> working… {mmss(wall)} ·{' '}
+                {k(v?.turnTokens ?? 0)} tokens
+              </p>
+            )}
+          </section>
+        )}
         {v && v.queued.length > 0 && (
           <ul className="ss-queued" aria-label="Queued">
             {v.queued.map((q, i) => (
@@ -1305,6 +1398,7 @@ export type Phase =
   | 'checking'
   | 'waiting'
   | 'recovering'
+  | 'unchecked'
   | 'verified'
   | 'blocked'
   | 'failed'
@@ -1318,6 +1412,8 @@ export function phaseOf(v: ChatView | undefined, asks = 0): { phase: Phase; word
   const refused = verdict?.kind === 'verdict' && verdict.verdict !== 'PASS';
   if (!v?.busy) {
     if (verdict?.kind === 'verdict') {
+      if (!refused && verdict.unchecked)
+        return { phase: 'unchecked', word: 'no verify command ran' };
       return refused
         ? { phase: 'blocked', word: 'the end gate blocked the answer' }
         : { phase: 'verified', word: 'verified' };

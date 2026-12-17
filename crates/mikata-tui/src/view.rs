@@ -167,10 +167,9 @@ pub fn draw(m: &Model, f: &mut Frame<'_>) {
             }
         };
         let inner_w = usize::from(area.width.saturating_sub(if framed { 4 } else { 0 }));
-        // The header is the gradient itself, as the board's strip is; the footer stays framed.
         let head = crate::chrome::header(m, inner_w, state(m));
         if framed {
-            crate::chrome::gradient_bar(buf, top, &head, t, area.width);
+            crate::chrome::header_bar(buf, top, &head, t, area.width);
         } else {
             bar_line(buf, top, head);
         }

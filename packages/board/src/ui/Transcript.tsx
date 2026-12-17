@@ -355,7 +355,9 @@ function Changes({ text }: { text: string }) {
 function Verdict({ e }: { e: Extract<Entry, { kind: 'verdict' }> }) {
   const [mark, word, tone] =
     e.verdict === 'PASS'
-      ? ['✓', 'pass', 'ok']
+      ? e.unchecked
+        ? ['◌', 'unchecked', 'gold']
+        : ['✓', 'pass', 'ok']
       : e.verdict === 'NOT_VERIFIED'
         ? ['◌', 'not verified', 'gold']
         : ['✗', 'fail', 'alarm'];

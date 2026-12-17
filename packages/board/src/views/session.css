@@ -393,3 +393,66 @@
     animation: none;
   }
 }
+
+.ss-switch {
+  display: flex;
+  gap: 16px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--mn-line);
+}
+.ss-switch button {
+  cursor: pointer;
+  padding: 12px 0;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--mn-text);
+  font: 600 14px var(--mn-font-ui);
+}
+.ss-switch button[aria-pressed="true"] {
+  border-color: var(--mn-hot);
+  color: var(--mn-holo);
+}
+.ss-review h2 {
+  margin: 8px 0 18px;
+  font: 700 20px / 1.35 var(--mn-font-ui);
+}
+.ss-review,
+.ss-output {
+  overflow-wrap: anywhere;
+}
+.ss-review summary,
+.ss-output summary {
+  cursor: pointer;
+  color: var(--mn-holo);
+  padding: 8px 0;
+}
+.ss-review .mapp-steps::before,
+.mapp-box:has(.ss-output[open]) > .mapp-out {
+  display: none;
+}
+.ss-review .mapp-landed,
+.ss-review .mapp-blocked {
+  margin-bottom: 22px;
+  box-shadow: none;
+}
+.ss-review .mapp-landed {
+  background: color-mix(in srgb, var(--mn-success-fill) 6%, transparent);
+}
+.ss-review .mapp-note {
+  margin-left: -48px;
+}
+.pf:has(.ss-main) .pf-top {
+  --mn-on-brand: var(--mn-text);
+  background: var(--mn-bg);
+  border-top: 3px solid;
+  border-image: var(--mn-gradient-full) 1;
+  box-shadow: none;
+  animation: none;
+}
+.pf:has(.ss-main) .pf-top::after {
+  display: none;
+}
+.pf:has(.ss-main) .pf-tab[aria-current="page"] {
+  background: color-mix(in srgb, var(--mn-hot) 13%, var(--mn-bg));
+}
