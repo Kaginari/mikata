@@ -187,7 +187,11 @@ testing anything (a module not found, the wrong runner, a wrong flag).
   import failures halved (0.56 a run against 1.12), passes held (11 of 16 against 12), 92% of the
   dollars. No `try_it` call failed on its import; the failures left are scratch scripts the body
   ran through `bash` instead: on Python it used the tool in 9 runs of 16, on mathjs in 18 of 20.
-  Next: DeepSeek before a default.
+- **Stays opt-in: DeepSeek has no use for it** (bench step 98, bar written first): passes held
+  (5 of 8 each) but it took the tool up in 2 runs of 8 and cost 111% against a 110% line.
+  DeepSeek already runs its snippets from the project's root, where the import works; the
+  mistake the tool fixes, a script run from a scratch folder, is Haiku's. So `try` is a profile
+  you turn on for a body that makes it.
 - **Next:** toolboxes are picked by rules from the project's files; a
   decision model (TypeSafe's Jev) breaks only ties: read from the ask alone it told a hard task
   from an easy one at 0.67 (bench step 91), not enough to drive. Other stacks come as plugins.
