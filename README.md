@@ -127,6 +127,9 @@ for long hours.
 project you work in and their sessions. Start a session from the **Harness Builder**, where you
 choose what is switched on. Follow it live, answer its approvals, and read past runs.
 
+The board opens in **Slate**. Choose **Settings → Palette → Native** for the original pink
+and amber colors. Your browser remembers the palette independently of the terminal theme.
+
 Open **Review** to check the latest ask. Expand **Recorded output** for longer commands.
 **Changes** shows edits and any before-and-after output. **Conversation** returns to the full
 timeline. The same three views work in read-only past runs.

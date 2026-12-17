@@ -442,17 +442,13 @@
 .ss-review .mapp-note {
   margin-left: -48px;
 }
-.pf:has(.ss-main) .pf-top {
-  --mn-on-brand: var(--mn-text);
-  background: var(--mn-bg);
-  border-top: 3px solid;
-  border-image: var(--mn-gradient-full) 1;
+
+.mapp-landed[data-status="unchecked"] {
+  border-color: var(--mn-warning);
+  background: var(--mn-warning-bg);
+  color: var(--mn-warning);
   box-shadow: none;
-  animation: none;
 }
-.pf:has(.ss-main) .pf-top::after {
-  display: none;
-}
-.pf:has(.ss-main) .pf-tab[aria-current="page"] {
-  background: color-mix(in srgb, var(--mn-hot) 13%, var(--mn-bg));
+.mapp-landed[data-status="unchecked"] .mapp-landed-icon {
+  color: inherit;
 }

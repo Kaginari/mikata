@@ -333,10 +333,11 @@ export function contrast(a: string, b: string): number {
 }
 
 /**
- * The board's palettes: the owner's seven gradient systems, worn over the native look
+ * The board's palettes: Slate and the seven gradient systems, worn over the native look
  * (`data-palette` on `<html>`); tokens.css holds the same values, a test keeps them equal.
  */
 export const PALETTES = [
+  'slate',
   'solar-flare',
   'aurora',
   'ultraviolet',
@@ -363,6 +364,48 @@ export const palettes: Record<
   PaletteName,
   { name: string; about: string; dark: BoardPalette; light: BoardPalette }
 > = {
+  slate: {
+    name: 'Slate',
+    about: 'Blue-gray surfaces, soft blue accents and mint checks',
+    dark: {
+      bg: '#0d1119',
+      panel: '#141b26',
+      panelRaised: '#1d2735',
+      line: '#303c4d',
+      text: '#e8edf6',
+      textMuted: '#aab8cb',
+      holo: '#a2bcff',
+      alarm: '#ff939d',
+      gold: '#f2c37c',
+      hot: '#91afff',
+      coral: '#83c4ef',
+      amber: '#71cece',
+      onBrand: '#0a1525',
+      successText: '#79dbb2',
+      error: '#ff939d',
+      info: '#92caff',
+      warning: '#f2c37c',
+    },
+    light: {
+      bg: '#f3f6fb',
+      panel: '#ffffff',
+      panelRaised: '#eaf0f8',
+      line: '#cdd8e6',
+      text: '#182339',
+      textMuted: '#4a5b74',
+      holo: '#3159ae',
+      alarm: '#b42542',
+      gold: '#865104',
+      hot: '#365ab1',
+      coral: '#21699a',
+      amber: '#126e75',
+      onBrand: '#ffffff',
+      successText: '#09674c',
+      error: '#b42542',
+      info: '#235ba5',
+      warning: '#865104',
+    },
+  },
   'solar-flare': {
     name: 'Solar Flare',
     about: 'Energy · execution · performance',

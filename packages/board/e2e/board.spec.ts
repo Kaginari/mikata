@@ -356,3 +356,15 @@ test('the integrations page is read-only and shows key sources, never values', a
     page.locator('details', { hasText: 'How to add an MCP server' }).locator('.howto-text'),
   ).toBeVisible();
 });
+
+test('Slate is the default and an explicit Native choice survives reload', async ({ page }) => {
+  await open(page, '#/settings');
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-palette', 'slate');
+  await page.getByText('Native', { exact: true }).click();
+  await expect(root).not.toHaveAttribute('data-palette');
+  await page.reload();
+  await expect(page.getByRole('radio', { name: /Native/ })).toBeChecked();
+  await page.getByText('Slate', { exact: true }).click();
+  await expect(root).toHaveAttribute('data-palette', 'slate');
+});

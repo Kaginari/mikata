@@ -1067,7 +1067,7 @@ the session runs in this process.
 
 `--theme` names a scheme, a variant or both (`neon-light`). Unnamed, the variant is read from `MIKATA_THEME`, else the terminal's
 background as `COLORFGBG` reports it, else dark; the scheme from `MIKATA_THEME`, else neon.
-`studio` is a third look, the dark one softer for long hours: on `neon` it is the board's Studio
+`studio` is a third look, the dark one softer for long hours: on `neon` it is the board’s Native Studio
 colour for colour (`studio.page` in `@mikata/theme`, held equal by a test); any other scheme is
 softened — its surfaces a step toward graphite, its colours toward its muted text. Studio halves the card tint.
 All themes use muted panel frames and reserve the header gradient for a thin accent line.
@@ -1328,8 +1328,13 @@ board’s browser tests. The terminal screenshots use the frame example above.
 
 #### Board layout
 
+**Colors.** The default web palette is **Slate**. Blue marks actions and navigation, mint
+marks successful checks, amber signals a warning and red marks a failure. Choose a palette
+in **Settings → Palette**. **Native** restores the original colors. Light, dark and Studio
+are separate choices. Auto follows the system. The board keeps both choices in this browser.
+
 **The frame.** One frame for every page (`src/ui/Platform.tsx`, `src/platform.css`). The **top
-bar** uses a thin accent line in agent sessions and a flowing gradient elsewhere. It shows Mikata's mark, the workspace's pages as tabs
+bar** uses a thin accent line on Slate and in all agent sessions. Other palettes use a gradient on the remaining pages. It shows Mikata's mark, the workspace's pages as tabs
 (Sessions, Harness Builder, Plugins, Runs), search (⌘K), the theme (auto, light, dark, or
 studio: the dark page softer, the session calm, the Builder in its colours) and *New session*. The
 **rail** below it is glass cards: the workspace (a picker of every world the board knows, its

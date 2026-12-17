@@ -584,8 +584,9 @@ function StepBody({
       }
       if (s.unchecked)
         return (
-          <li className="mapp-note" data-status="gold">
-            Landed without verification. No verify command ran.
+          <li className="mapp-landed" data-status="unchecked">
+            <Icon icon={HelpCircle} className="mapp-landed-icon" />
+            <p>Landed without verification. No verify command ran.</p>
           </li>
         );
       return (

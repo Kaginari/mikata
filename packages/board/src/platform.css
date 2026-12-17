@@ -849,6 +849,7 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
 .ss-badge[data-state="Thinking"],
 .ss-badge[data-state="Checking"],
 .ss-badge[data-state="Recovering"],
+.ss-badge[data-state="Unchecked"],
 .ss-badge[data-state="Needs you"],
 .ss-badge[data-state="Blocked"],
 .ss-badge[data-state="Failed"],
@@ -866,6 +867,7 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
 .ss-badge[data-state="Recovering"] {
   --state: var(--mn-state-recovering);
 }
+.ss-badge[data-state="Unchecked"],
 .ss-badge[data-state="Needs you"] {
   --state: var(--mn-state-waiting);
 }
@@ -2256,4 +2258,59 @@ a.pf-mini {
   .ss-earlier {
     transition: none;
   }
+}
+
+/* Slate keeps the surface neutral. Colour belongs to actions and evidence. */
+:root[data-palette="slate"] {
+  --pf-face: var(--mn-panel);
+  --pf-face-raised: var(--mn-panel-raised);
+  --pf-frame: linear-gradient(var(--mn-line), var(--mn-line));
+  --pf-glow: none;
+}
+:root[data-palette="slate"] .pf::before,
+:root[data-palette="slate"] .pf::after,
+.pf:has(.ss-main) .pf-top::after,
+:root[data-palette="slate"] .pf-top::after {
+  display: none;
+}
+.pf:has(.ss-main) .pf-top,
+:root[data-palette="slate"] .pf-top {
+  --mn-on-brand: var(--mn-text);
+  background: var(--mn-bg);
+  border-top: 3px solid;
+  border-image: var(--mn-gradient-full) 1;
+  box-shadow: none;
+  animation: none;
+}
+.pf:has(.ss-main) .pf-tab[aria-current="page"],
+:root[data-palette="slate"] .pf-tab[aria-current="page"] {
+  background: color-mix(in srgb, var(--mn-hot) 13%, var(--mn-bg));
+}
+:root[data-palette="slate"] .ss-badge[data-state="Verified"] {
+  background: var(--mn-success-bg);
+  border-color: var(--mn-success-border);
+  color: var(--mn-success-text);
+  box-shadow: none;
+}
+:root[data-palette="slate"] .bapp-steps li[data-state="done"] .bapp-stepdot,
+:root[data-palette="slate"] .bapp-steps li[data-state="done"]:not(:last-child)::after,
+:root[data-palette="slate"] .mapp-tick[data-ok="true"],
+:root[data-palette="slate"] .mapp-landed {
+  box-shadow: none;
+}
+:root[data-palette="slate"] .mapp-mark[data-mark="ok"] {
+  filter: none;
+}
+/* Keep text at full contrast while navigating between pages. */
+:root[data-palette="slate"]
+  :is(
+    .pf-page,
+    .pf-card,
+    .pf-list > li,
+    .pg-grid > li,
+    .bapp-embedded .bapp-panel,
+    .ss-chips li,
+    .ss-convo > .mapp-turn
+  ) {
+  animation: none;
 }
