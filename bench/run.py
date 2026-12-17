@@ -29,6 +29,9 @@ import report
 
 BENCH = Path(__file__).resolve().parent
 REPO = BENCH.parent
+# Where cargo put the build: `CARGO_TARGET_DIR` when set (one target folder shared by checkouts),
+# else the repository's own `target/`.
+BUILD = Path(os.environ.get("CARGO_TARGET_DIR") or REPO / "target") / "debug"
 DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning:free"
 HANDOFF = "Hand the work of this ask to elf-e with the commission tool, as a brief you write for it, then answer with its report:\n\n"
 LIMITED = re.compile(r"\b429\b|rate.?limit|too many requests|free-models-per-day", re.I)
@@ -87,7 +90,7 @@ def adopted(world):
     """The human's part in a fresh world: its creatures adopted and its verify lines pinned. A card
     with no row in the witness is a stranger, so an unadopted world has no hierarchy, and a gate
     runs only pinned lines. Under the run's own state directory, never the human's witness."""
-    core = [str(REPO / "target/debug/mikatad")]
+    core = [str(BUILD / "mikatad")]
     env = run_env(world)
     where = ["--world", str(world), "--yes"]
     subprocess.run(core + ["roster", "adopt"] + where, env=env, check=True, capture_output=True)
@@ -208,7 +211,7 @@ def run_one(task, mode, model, secret, timeout, keep=False, law="on"):
     ask = (task / "ask.md").read_text().strip()
     if mode == "hierarchy":
         ask = HANDOFF + ask
-    cli = [str(REPO / "target/debug/mikata"), "run", ask, "--world", str(world), "--json"]
+    cli = [str(BUILD / "mikata"), "run", ask, "--world", str(world), "--json"]
     if law == "off":
         cli.append("--no-law")
     env = dict(run_env(world), OPENROUTER_API_KEY=secret)
