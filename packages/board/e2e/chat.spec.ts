@@ -584,3 +584,29 @@ test("a check's output is the code's own words: text, never markup", async ({ pa
   await expect(step).toContainText('<img src=x onerror=alert(1)>');
   await expect(step.locator('img')).toHaveCount(0);
 });
+
+test('verification gaps stay distinct from failed checks', async ({ page }) => {
+  const b = new Bridge();
+  b.emit('turnStarted', { text: 'review the parser' });
+  b.emit('gateVerdict', {
+    passed: false,
+    verdict: 'NOT_VERIFIED',
+    changed: [],
+    failures: [],
+    unverified: ['missing verifier'],
+  });
+  await openChat(page, b);
+  const cards = page.locator('.mapp-blocked');
+  await expect(cards.first()).toContainText('1 check unverified');
+  await expect(cards.first()).not.toContainText('failed');
+  b.emit('gateVerdict', {
+    passed: false,
+    verdict: 'FAIL',
+    changed: [],
+    failures: ['parser test'],
+    unverified: ['offline', 'missing verifier'],
+  });
+  await expect(cards.last()).toContainText('1 check failed · 2 checks unverified');
+  await expect(cards.last()).toContainText('parser test');
+  await expect(cards.last()).toContainText('missing verifier');
+});

@@ -21,6 +21,7 @@ import {
   Cpu,
   Eye,
   GitBranch,
+  HelpCircle,
   Hourglass,
   Layers,
   LoaderCircle,
@@ -50,20 +51,12 @@ import {
 } from 'react';
 import type { Call, ChatView, Entry } from '../data/chat.ts';
 import { type DoneLine, humanWords, running, summary } from '../data/chat.ts';
-import { type Chats, startChat } from '../data/chats.ts';
-import {
-  GUARDS,
-  noteOpened,
-  type Opened,
-  openedWith,
-  sessionOptions,
-  useComposition,
-} from '../data/compose.ts';
+import type { Chats } from '../data/chats.ts';
+import { GUARDS, type Opened, openedWith, useComposition } from '../data/compose.ts';
 import { type Desk, useDesk } from '../data/desk.ts';
 import { changeOf } from '../data/diff.ts';
 import { useHarness } from '../data/harness.ts';
 import { type Live, useLive } from '../data/live.ts';
-import { format } from '../router.ts';
 import { Markdown } from '../safe/Markdown.tsx';
 import { Safe } from '../safe/Safe.tsx';
 import { Approval } from '../ui/Approval.tsx';
@@ -93,8 +86,7 @@ export type Step =
       ok: boolean;
       word: string;
       changed: number;
-      why: string;
-      /** What the end gate held against the answer: its failures, then what it could not verify. */
+      unverified: readonly string[];
       failures: readonly string[];
     }
   | { kind: 'ending'; key: string; text: string };
@@ -286,8 +278,8 @@ export function turns(view: ChatView | undefined, verify: readonly string[]): Tu
           ok: e.verdict === 'PASS',
           word: e.verdict,
           changed: e.changed.length,
-          why: e.failures[0] ?? e.unverified[0] ?? '',
-          failures: [...e.failures, ...e.unverified],
+          failures: e.failures,
+          unverified: e.unverified,
         });
         break;
       case 'ending':
@@ -523,24 +515,35 @@ function StepBody({
     case 'verdict':
       if (!s.ok) {
         // The end gate refused the answer: the one place a failure wears the full red.
-        const n = s.failures.length;
+        const count = (n: number, status: string) =>
+          n ? `${n} ${n === 1 ? 'check' : 'checks'} ${status}` : '';
+        const summary = [
+          count(s.failures.length, 'failed'),
+          count(s.unverified.length, 'unverified'),
+          'the end gate blocked the answer.',
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        const reasons = [...s.failures, ...s.unverified.map((reason) => `Unverified: ${reason}`)];
+        const n = reasons.length;
         return (
           <li className="mapp-blocked">
             <div className="mapp-blocked-head">
-              <Icon icon={OctagonX} className="mapp-blocked-icon" />
+              <Icon
+                icon={s.word === 'NOT_VERIFIED' ? HelpCircle : OctagonX}
+                className="mapp-blocked-icon"
+              />
               <p className="mapp-blocked-text">
                 <b>{s.word === 'NOT_VERIFIED' ? 'Not verified' : 'Verification failed'}</b>
-                <span>
-                  {n > 0 ? `${n} ${n === 1 ? 'check' : 'checks'} failed · ` : ''}the end gate
-                  blocked the answer.
-                </span>
+                <span>{summary}</span>
               </p>
             </div>
             {n > 0 && (
               <ul className="mapp-blocked-list">
-                {s.failures.slice(0, 6).map((f) => (
-                  <li key={f}>
-                    <Icon icon={X} /> <Safe text={f} />
+                {reasons.slice(0, 6).map((f, index) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: immutable verdicts may repeat the same reason.
+                  <li key={`${index}:${f}`}>
+                    <Icon icon={index < s.failures.length ? X : HelpCircle} /> <Safe text={f} />
                   </li>
                 ))}
                 {n > 6 && <li className="mapp-more">and {n - 6} more</li>}
@@ -548,7 +551,7 @@ function StepBody({
             )}
             {onRepair && (
               <div className="mapp-blocked-actions">
-                <button type="button" className="mapp-repair" onClick={() => onRepair(s.failures)}>
+                <button type="button" className="mapp-repair" onClick={() => onRepair(reasons)}>
                   <Icon icon={RotateCcw} /> Retry &amp; repair
                 </button>
               </div>
