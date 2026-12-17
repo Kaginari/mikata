@@ -251,8 +251,10 @@ impl Variant {
 /// the page and its panels tinted toward it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Scheme {
-    /// Hot pink through coral to amber on a near-black plum: the default.
+    /// Blue-gray surfaces, soft blue accents and lavender prompts.
     #[default]
+    Slate,
+    /// Hot pink through coral to amber on a near-black plum.
     Neon,
     /// Peach, sand and two oranges.
     Ember,
@@ -283,7 +285,8 @@ struct Roles {
 
 impl Scheme {
     /// Every scheme, the default first.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
+        Self::Slate,
         Self::Neon,
         Self::Ember,
         Self::Lagoon,
@@ -301,6 +304,7 @@ impl Scheme {
             Self::Lagoon => "lagoon",
             Self::Harbor => "harbor",
             Self::Dune => "dune",
+            Self::Slate => "slate",
             Self::Neon => "neon",
             Self::Spice => "spice",
             Self::Hud => "hud",
@@ -332,6 +336,7 @@ impl Scheme {
             tint: Rgb::hex(tint),
         };
         Some(match self {
+            Self::Slate => r(0x91_afff, 0xc4_b5fd, 0xff_939d, 0x30_3c4d),
             // colorhunt fba17e f7d794 ff9a00 ee6200
             Self::Ember => r(0xff_9a00, 0xf7_d794, 0xf2_452e, 0xee_6200),
             // colorhunt 287a74 55a9a0 aeeed3 fff8b0
@@ -360,6 +365,28 @@ impl Scheme {
             return base;
         };
         let mut p = match (self, variant) {
+            (Self::Slate, Variant::Dark) => Palette {
+                bg: Rgb::hex(0x0d_1119),
+                panel: Rgb::hex(0x14_1b26),
+                panel_raised: Rgb::hex(0x1d_2735),
+                line: r.tint,
+                text: Rgb::hex(0xe8_edf6),
+                text_muted: Rgb::hex(0xaa_b8cb),
+                holo: r.accent,
+                alarm: r.alarm,
+                gold: Rgb::hex(0xf2_c37c),
+            },
+            (Self::Slate, Variant::Light) => Palette {
+                bg: Rgb::hex(0xf3_f6fb),
+                panel: Rgb::hex(0xff_ffff),
+                panel_raised: Rgb::hex(0xea_f0f8),
+                line: Rgb::hex(0xcd_d8e6),
+                text: Rgb::hex(0x18_2339),
+                text_muted: Rgb::hex(0x4a_5b74),
+                holo: Rgb::hex(0x31_59ae),
+                alarm: Rgb::hex(0xb4_2542),
+                gold: Rgb::hex(0x86_5104),
+            },
             // Bio Digital, neon's dark page, set whole: hot pink to amber over a near-black plum,
             // lime for what lives (the owner's design system, 2026-11-25).
             (Self::Neon, Variant::Dark) => Palette {
@@ -560,6 +587,15 @@ impl Theme {
         let variant = if studio { Variant::Dark } else { variant };
         let p = match (studio, scheme) {
             (false, _) => scheme.palette(variant),
+            (true, Scheme::Slate) => Palette {
+                bg: Rgb::hex(0x15_181e),
+                panel: Rgb::hex(0x1c_2028),
+                panel_raised: Rgb::hex(0x24_2a33),
+                line: Rgb::hex(0x36_3d49),
+                text: Rgb::hex(0xdd_e3ee),
+                holo: Rgb::hex(0xa4_b9e8),
+                ..scheme.palette(variant)
+            },
             (true, Scheme::Neon) => STUDIO,
             (true, _) => softened(scheme.palette(variant)),
         };
@@ -568,10 +604,13 @@ impl Theme {
             // On a light page the human's colour is the palette's, already darkened to read.
             races.player = match variant {
                 Variant::Dark => r.human,
+                Variant::Light if scheme == Scheme::Slate => Rgb::hex(0x65_48a6),
                 Variant::Light => p.gold,
             };
         }
         let success = match (scheme, variant) {
+            (Scheme::Slate, Variant::Dark) => Rgb::hex(0x79_dbb2),
+            (Scheme::Slate, Variant::Light) => Rgb::hex(0x09_674c),
             (Scheme::Neon, Variant::Dark) if studio => Rgb::hex(0xa6_d955),
             (_, Variant::Dark) if studio => races.elf.mix(p.text_muted, 0.2),
             (Scheme::Neon, Variant::Dark) => Rgb::hex(0xb6_f542),
@@ -620,6 +659,16 @@ impl Theme {
     #[must_use]
     pub fn alarm(&self) -> Style {
         Style::new().fg(self.p.alarm.color())
+    }
+
+    /// Slate separates the prompt and warning colours.
+    #[must_use]
+    pub fn prompt_color(&self) -> Rgb {
+        if self.scheme == Scheme::Slate {
+            self.races.player
+        } else {
+            self.p.gold
+        }
     }
 
     /// Attention.
@@ -722,7 +771,9 @@ mod tests {
                     ("muted", p.text_muted),
                     ("accent", p.holo),
                     ("alarm", p.alarm),
-                    ("human", p.gold),
+                    ("warning", p.gold),
+                    ("prompt", t.prompt_color()),
+                    ("success", t.success),
                 ] {
                     for (on, bg) in [("bg", p.bg), ("panel", p.panel), ("raised", p.panel_raised)] {
                         at(&format!("{what} on {on}"), c, bg, 4.5);
@@ -737,12 +788,12 @@ mod tests {
     #[test]
     fn a_scheme_is_named_with_or_without_its_variant() {
         let none = |_: &str| None;
-        assert_eq!(Scheme::choose(None, none), Scheme::Neon, "the default");
+        assert_eq!(Scheme::choose(None, none), Scheme::Slate, "the default");
         assert_eq!(Scheme::choose(Some("lagoon"), none), Scheme::Lagoon);
         assert_eq!(Scheme::choose(Some("neon-light"), none), Scheme::Neon);
         assert_eq!(Variant::choose(Some("neon-light"), none), Variant::Light);
         assert_eq!(Variant::choose(Some("spice dark"), none), Variant::Dark);
-        assert_eq!(Scheme::choose(Some("light"), none), Scheme::Neon);
+        assert_eq!(Scheme::choose(Some("light"), none), Scheme::Slate);
         let env = |k: &str| (k == "MIKATA_THEME").then(|| "harbor".to_owned());
         assert_eq!(Scheme::choose(None, env), Scheme::Harbor);
         assert_eq!(Scheme::choose(Some("dune"), env), Scheme::Dune);

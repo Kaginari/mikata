@@ -79,13 +79,14 @@ fn a_theme_is_worn_by_name_and_its_variant_kept() {
         term.draw(|f| view(m, f)).unwrap();
         term.backend().buffer()[(1, 1)].bg
     };
-    let hud = paint(&mut m);
+    let slate = paint(&mut m);
+    assert_eq!(m.theme.scheme, Scheme::Slate);
     send(&mut m, "/theme lagoon");
     assert_eq!(
         (m.theme.scheme, m.theme.variant),
         (Scheme::Lagoon, Variant::Dark)
     );
-    assert_ne!(paint(&mut m), hud, "the page is the scheme's");
+    assert_ne!(paint(&mut m), slate, "the page is the scheme's");
     send(&mut m, "/theme light");
     assert_eq!(
         (m.theme.scheme, m.theme.variant),
@@ -102,7 +103,7 @@ fn a_theme_is_worn_by_name_and_its_variant_kept() {
         other => panic!("{other:?}"),
     };
     assert!(
-        said.contains("neon ember lagoon harbor dune spice hud"),
+        said.contains("slate neon ember lagoon harbor dune spice hud"),
         "{said}"
     );
     assert!(said.contains("wearing neon dark"), "{said}");
@@ -175,11 +176,11 @@ fn the_ask_is_a_raised_panel_with_room_and_a_footer() {
         .expect("the prompt");
     // A solid card, as a sent line is: its lip, its bar, no label drawn on it.
     assert!(!scr.contains("╭─ ASK"), "{scr}");
-    assert!(rows[at].contains("┃ ▌ › "), "{}", rows[at]);
-    assert!(rows[at - 1].contains("┃ ▄▄▄▄"), "its lip:\n{scr}");
+    assert!(rows[at].contains("│ ▌ › "), "{}", rows[at]);
+    assert!(rows[at - 1].contains("│ ▄▄▄▄"), "its lip:\n{scr}");
     // Room to write: two more face rows, then the footer under a rule.
     for r in &rows[at + 1..at + 3] {
-        assert!(r.starts_with("┃ ▌ "), "a face row: {r}");
+        assert!(r.starts_with("│ ▌ "), "a face row: {r}");
     }
     assert!(rows[at + 3].contains("────"), "the rule: {}", rows[at + 3]);
     let foot = rows[at + 4];
@@ -187,7 +188,7 @@ fn the_ask_is_a_raised_panel_with_room_and_a_footer() {
     assert!(foot.contains("enter send · alt+enter line"), "{foot}");
     // No bottom edge: the card ends where the panel does.
     assert!(
-        rows[at + 5].contains("┗━━━━"),
+        rows[at + 5].contains("└────"),
         "the panel's edge under it:\n{scr}"
     );
     // Busy, the footer says where a line goes; with an approval up, what comes first.

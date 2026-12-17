@@ -9,14 +9,14 @@ use ratatui::text::{Line, Span};
 
 use crate::app::Model;
 use crate::kit::text::{Lines, cells, truncate};
-use crate::theme::{Rgb, Theme};
+use crate::theme::{Rgb, Scheme, Theme};
 
 /// The gradient's colour at `x` of a screen `w` cells wide: the accent on the left, through
 /// their midpoint (Neon's coral) to the human's colour on the right.
 #[must_use]
 pub fn sweep(t: &Theme, x: u16, w: u16) -> Rgb {
     let f = f32::from(x) / f32::from(w.max(1));
-    t.p.holo.mix(t.p.gold, f)
+    t.p.holo.mix(t.prompt_color(), f)
 }
 
 /// Keep the section glyph in the accent colour and the frame in the background.
@@ -43,18 +43,23 @@ pub fn panel(
     let edge = |buf: &mut Buffer, x: u16, y: u16, s: &str| {
         buf[(x, y)].set_symbol(s).set_fg(t.p.line.color());
     };
+    let [tl, tr, bl, br, horizontal, vertical] = if t.scheme == Scheme::Slate {
+        ["┌", "┐", "└", "┘", "─", "│"]
+    } else {
+        ["┏", "┓", "┗", "┛", "━", "┃"]
+    };
     for x in x0..=x1 {
         let (top, bottom) = match x {
-            _ if x == x0 => ("┏", "┗"),
-            _ if x == x1 => ("┓", "┛"),
-            _ => ("━", "━"),
+            _ if x == x0 => (tl, bl),
+            _ if x == x1 => (tr, br),
+            _ => (horizontal, horizontal),
         };
         edge(buf, x, y0, top);
         edge(buf, x, y1, bottom);
     }
     for y in (y0 + 1)..y1 {
-        edge(buf, x0, y, "┃");
-        edge(buf, x1, y, "┃");
+        edge(buf, x0, y, vertical);
+        edge(buf, x1, y, vertical);
     }
     let hue = sweep(t, area.x + 2, screen_w);
     let head = Line::from(vec![
@@ -146,7 +151,12 @@ pub fn header(m: &Model, w: usize, state: Line<'static>) -> Line<'static> {
     }
     if !m.header.mode.is_empty() {
         spans.push(sep());
-        spans.extend(chip(t, "mode", &m.header.mode, Some(t.p.gold)));
+        spans.extend(chip(
+            t,
+            "mode",
+            &m.header.mode,
+            (t.scheme != Scheme::Slate).then_some(t.p.gold),
+        ));
     }
     spans.push(sep());
     spans.extend(chip(t, "model", &m.header.model, None));
@@ -305,7 +315,9 @@ fn gauge(t: &Theme, frac: f64, w: usize) -> Vec<Span<'static>> {
         if i < full {
             // Display only.
             #[allow(clippy::cast_precision_loss)]
-            let c = t.p.holo.mix(t.p.gold, i as f32 / w.max(1) as f32 * 0.7);
+            let c =
+                t.p.holo
+                    .mix(t.prompt_color(), i as f32 / w.max(1) as f32 * 0.7);
             v.push(Span::styled("━", Style::new().fg(c.color())));
         } else {
             v.push(Span::styled("━", t.line()));
@@ -797,6 +809,7 @@ pub fn files_changed(m: &Model, w: usize) -> Lines {
         .map(|(path, mark)| {
             let hue = match mark {
                 crate::sidebar::Mark::Added => t.success,
+                crate::sidebar::Mark::Modified if t.scheme == Scheme::Slate => t.p.holo,
                 crate::sidebar::Mark::Modified => t.p.gold,
                 crate::sidebar::Mark::Deleted => t.p.alarm,
             };

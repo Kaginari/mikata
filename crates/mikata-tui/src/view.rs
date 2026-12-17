@@ -8,7 +8,7 @@
 use ratatui::Frame;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
-use ratatui::style::{Color, Modifier};
+use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Widget};
 
@@ -644,7 +644,7 @@ fn input_floor(height: u16) -> usize {
     if height >= 30 { 3 } else { 1 }
 }
 
-/// The input: a raised panel as a sent line is, the human's gold down its spine — room to write,
+/// The input: a raised panel as a sent line is, the prompt colour down its spine — room to write,
 /// then under a quiet rule who the line goes to and what enter does: sends now, waits its turn
 /// while a turn runs, or nothing while an approval waits.
 fn input_box(m: &Model, w: usize) -> Lines {
@@ -673,7 +673,9 @@ fn input_box(m: &Model, w: usize) -> Lines {
     let prompt = Span::styled(
         "› ",
         if focused {
-            t.gold().add_modifier(Modifier::BOLD)
+            Style::new()
+                .fg(t.prompt_color().color())
+                .add_modifier(Modifier::BOLD)
         } else {
             t.muted()
         },

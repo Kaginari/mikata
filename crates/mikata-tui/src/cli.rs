@@ -26,7 +26,7 @@ Options:
   --mode <mode>     how the session's bodies work: auto (the default), light-coding,
                     structured-coding or collective-coding; see Modes below
   --resume <run>    the same as `resume <run>`
-  --theme <name>    a scheme — neon (the default), ember, lagoon, harbor, dune, spice, or hud
+  --theme <name>    a scheme — slate (the default), neon, ember, lagoon, harbor, dune, spice, or hud
                     (the board's cyan) — and/or dark, light, studio (dark, softer for long
                     hours) or auto: lagoon-light. Unnamed, MIKATA_THEME, else the terminal's
                     background; /theme changes it live
@@ -205,7 +205,7 @@ fn flags(args: &[String]) -> Result<Flags, String> {
                 Some(t) if crate::theme::names_a_theme(t) => f.theme = Some(t.clone()),
                 _ => {
                     return Err(
-                        "--theme is a scheme (neon, ember, lagoon, harbor, dune, spice, hud), \
+                        "--theme is a scheme (slate, neon, ember, lagoon, harbor, dune, spice, hud), \
                          dark, light or auto, or a scheme and a variant: lagoon-light"
                             .into(),
                     );

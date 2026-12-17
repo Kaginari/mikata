@@ -107,7 +107,12 @@ it wrong does not land. Outside the app: `mikatad memory wrong "<what still fail
 
 ### The terminal app
 
-<img src="docs/img/tui/dashboard-dark.png" width="820" alt="Mikata in Light view with a completed parser change, the gate verdict, checks, files and budgets">
+<img src="docs/img/tui/dashboard-dark.png" width="820" alt="Mikata in the dark Slate theme and Light view with a completed parser change, the gate verdict, checks, files and budgets">
+
+**Slate** is the default terminal theme. Lavender marks your prompts, blue marks Mikata’s
+replies, and mint marks successful checks. Use `/theme neon` to bring back the original colors
+or `/theme slate` to switch back. For a [light background](docs/img/tui/dashboard-light.png),
+start with `mikata --theme slate-light`.
 
 Start with the **end gate** to see what passed, failed or could not be verified. In a narrow
 terminal, the first reason gets its own row when it won’t fit beside the counts. Use **Alt+↑/↓**

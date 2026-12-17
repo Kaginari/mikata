@@ -1,6 +1,6 @@
 //! How each entry of the transcript reads, in Isekai's visual language: every message and call
-//! a raised panel ([`crate::kit::slab`]) with a coloured spine — the human's gold, the answer's
-//! cyan with `✦`, a tool's by its class — the reasoning a quiet block that hides to its turning head and folds to its duration,
+//! a raised panel ([`crate::kit::slab`]) with a coloured spine — the prompt colour, the answer's
+//! accent with `✦`, a tool's by its class — the reasoning a quiet block that hides to its turning head and folds to its duration,
 //! consecutive looks one compact card, the end gate a compact verdict with its counts. A pure function
 //! of the entry, the one before it, whether the next continues its panel, the theme, the width
 //! and the clock.
@@ -17,7 +17,7 @@ use crate::kit::markdown;
 use crate::kit::slab::{Slab, Surface};
 use crate::kit::text::{Align, Lines, clip, fit, prefixed, wrap_text};
 use crate::safe::{clean, one_line};
-use crate::theme::{Rgb, Theme};
+use crate::theme::{Rgb, Scheme, Theme};
 use crate::transcript::{Call, EXPLORE, Entry, Group, Tag, Thought};
 
 /// What a block is drawn with.
@@ -482,10 +482,17 @@ pub fn class_of(call: &Call) -> Option<&str> {
     }
 }
 
-/// A class's hue: a look in Summoner's blue, a write in the dark elf's violet, an outward act in
-/// the orc's orange, a destructive one in the alarm.
+/// Slate distinguishes writes and outward actions from routine reads. Other schemes use race hues.
 #[must_use]
 pub fn class_hue(t: &Theme, class: Option<&str>) -> Rgb {
+    if t.scheme == Scheme::Slate {
+        return match class {
+            Some("write") => t.races.player,
+            Some("outward") => t.p.gold,
+            Some("destructive") => t.p.alarm,
+            _ => t.p.text_muted,
+        };
+    }
     match class {
         Some("read") => t.readable(t.races.summoner),
         Some("write") => t.readable(t.races.dark_elf),
@@ -618,6 +625,12 @@ fn status_row(call: &Call, change: Option<&Change>, ctx: &Ctx<'_>) -> Line<'stat
     Line::from(spans)
 }
 
+/// Slate leaves tool faces neutral. The spine and label still identify the tool class.
+fn tool_surface(t: &Theme, hue: Rgb) -> Surface {
+    let tint = if t.scheme == Scheme::Slate { 0.0 } else { TINT };
+    Surface::card(t, Some(hue), tint)
+}
+
 /// A call as a raised card: its head on the band, its status under it, then its diff or folded
 /// output; expanded, all of it. The card holding the focus wears the accent on its spine.
 fn card(call: &Call, w: usize, ctx: &Ctx<'_>) -> Lines {
@@ -647,7 +660,7 @@ fn card(call: &Call, w: usize, ctx: &Ctx<'_>) -> Lines {
             _ => {}
         }
     }
-    let mut surface = Surface::card(t, Some(hue), TINT);
+    let mut surface = tool_surface(t, hue);
     if call.focused {
         surface.spine = Some(t.p.holo);
     }
@@ -774,7 +787,7 @@ fn group_card(g: &Group, w: usize, ctx: &Ctx<'_>) -> Lines {
     if g.expanded {
         rows.extend(group_rows(g, Slab::inner(w), hue, ctx));
     }
-    let mut surface = Surface::card(t, Some(hue), TINT);
+    let mut surface = tool_surface(t, hue);
     if g.focused {
         surface.spine = Some(t.p.holo);
     }

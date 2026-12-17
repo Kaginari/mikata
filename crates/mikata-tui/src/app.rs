@@ -362,7 +362,7 @@ impl Model {
     #[must_use]
     pub fn new(header: Header, variant: Variant, size: (u16, u16)) -> Self {
         Self {
-            theme: Theme::new(variant),
+            theme: Theme::of(Scheme::default(), variant),
             header,
             transcript: Transcript::default(),
             input: TextArea::default(),
