@@ -182,7 +182,12 @@ testing anything (a module not found, the wrong runner, a wrong flag).
 - **Measured, with Claude Haiku 5.5 on mathjs** (bench step 96, bar written first): scratch
   snippets failing on their import fell from 0.40 a run to 0.10, `try_it` was used in 18 of 20
   runs, passes held (18 of 20 each), $0.010 a run against $0.013. Both failures left were
-  `try_it` calls answered with what the module exports. Next: a Python suite before a default.
+  `try_it` calls answered with what the module exports.
+- **On Python too, with Claude Haiku 5.5** (bench step 97, sqlglot's hard fixes, bar written first):
+  import failures halved (0.56 a run against 1.12), passes held (11 of 16 against 12), 92% of the
+  dollars. No `try_it` call failed on its import; the failures left are scratch scripts the body
+  ran through `bash` instead: on Python it used the tool in 9 runs of 16, on mathjs in 18 of 20.
+  Next: DeepSeek before a default.
 - **Next:** toolboxes are picked by rules from the project's files; a
   decision model (TypeSafe's Jev) breaks only ties: read from the ask alone it told a hard task
   from an easy one at 0.67 (bench step 91), not enough to drive. Other stacks come as plugins.
