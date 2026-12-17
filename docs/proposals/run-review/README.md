@@ -2,9 +2,16 @@
 
 A design review of 0b94712d. The [terminal](tui.png) and [board](board.png) are static concepts with illustrative data. The goal is to let someone returning to a run answer three questions in one glance. Did the change land? What evidence supports that? What needs me?
 
+## Implementation status
+
+The [terminal](../../img/tui/dashboard-dark.png) now uses subdued frames and a compact verdict.
+The [board](../../img/board/sessions-dark.png) includes Conversation, Review and Changes for
+sessions and journals. See [Review a run](../../03-architecture.md#review-a-run) for the shipped
+controls on this branch. The action queue, correction preview and user study remain proposals.
+
 ## What to keep and change
 
-The current [terminal](../../img/tui/dashboard-dark.png) places the verdict between the answer and follow-up notes. Five bordered sections compete with it. The [board](../../img/board/sessions-dark.png) repeats navigation and gives raw output prime space even after success. Both already have useful evidence. Keep the fonts, brand gradient as a thin accent, existing views, keyboard controls, approvals and full history. Give the most space to the outcome and the first actionable exception.
+The original layouts gave raw output and panel borders much of the visual emphasis. Both already have useful evidence. Keep the fonts, brand gradient as a thin accent, existing views, keyboard controls, approvals and full history. Give the most space to the outcome and the first actionable exception.
 
 ## [M15 — Run review](https://github.com/Kaginari/mikata/milestone/19)
 
