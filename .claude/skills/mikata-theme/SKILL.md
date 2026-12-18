@@ -1,16 +1,49 @@
 ---
 name: mikata-theme
-description: Mikata's design system — Bio Digital (dark) and Bio Pearl (light), biological intelligence meeting digital intelligence. Use when building or styling any Mikata surface: the board, the docs site, the website, the CLI's colours, cards, decks, banners or other images.
+description: Mikata's design system — Slate (the default on the board and in the terminal) and the native Bio Digital (dark) and Bio Pearl (light) looks. Use when building or styling any Mikata surface: the board, the docs site, the website, the CLI's colours, cards, decks, banners or other images.
 ---
 
 # The Mikata design system
 
+## Slate, the default (since 2026-12-18, PR #535)
+
+**Slate** is what a reader sees first, on the board and in the terminal: calm blue-gray surfaces,
+a soft blue brand, colour kept for what changed and what failed. The owner chose it over the neon
+look for long sessions.
+
+| Role | Dark | Light |
+|---|---|---|
+| page / panel / raised | `#0D1119` / `#141B26` / `#1D2735` | `#F3F6FB` / `#FFFFFF` / `#EAF0F8` |
+| line / strong | `#303C4D` / `#475B74` | `#CDD8E6` / `#94A9C5` |
+| text / muted | `#E8EDF6` / `#AAB8CB` | `#182339` / `#4A5B74` |
+| brand stops (hot, coral, amber roles) | `#91AFFF`, `#83C4EF`, `#71CECE` | `#365AB1`, `#21699A`, `#126E75` |
+| verified (mint) | `#79DBB2` | `#09674C` |
+| warning, unchecked (amber) | `#F2C37C` | `#865104` |
+| error (coral) | `#FF939D` | `#B42542` |
+| info | `#92CAFF` | `#235BA5` |
+| your prompt (terminal) | lavender `#C4B5FD` | `#6548A6` |
+
+Slate's rules:
+- **Quiet by default.** No neon glow, no success glow, no decorative gradients or pulses; thin
+  borders; tool cards neutral. Strong colour only for a change, a failure or a warning.
+- **Mint** means verified; **amber** means attention, including a change that landed without a
+  check (Unchecked); **coral** means failed. Never colour alone: an icon and a word with it.
+- The Mikata logo keeps its own pink-to-amber colours on every palette: the brand lives in the
+  mark, not in the chrome.
+
+Where it lives: the board sets `data-palette="slate"` over `data-scheme="neon"` (Settings →
+Palette; **Native** is Bio), `packages/theme/src/tokens.css` under `/* ── palettes`, mirrored in
+`src/index.ts`'s `palettes`; the terminal's `Scheme::Slate` in `crates/mikata-tui/src/theme.rs`
+(`/theme slate|neon|studio`). The website (mikata.kaginari.org) wears Slate too.
+
+## Bio Digital and Bio Pearl, the native look
+
 **Bio Digital** (dark: immersive, technical) and **Bio Pearl** (light: clean, sophisticated): a
-living, modular AI engineering environment, never a generic admin dashboard. Mikata's mark
+living, modular AI engineering environment. Mikata's mark
 (`assets/source/mikata-mark.png`: a living cell flowing into a digital one, hot pink through coral
-to amber) is the reference look. They are the `neon` scheme, the default everywhere (the board
-sets `data-scheme`, the docs site sets it before first paint). The races keep their **hex** frames
-and their own colours in the experimental modes only.
+to amber) is its reference. It is the `neon` scheme: the board's **Native** palette and
+`/theme neon` in the terminal, no longer the default. The races keep their **hex** frames and
+their own colours in the experimental modes only.
 
 The rules (the owner's, 2026-11-25):
 - **Hot pink, coral, amber** are the brand. The pink-to-amber gradient is reserved for branding,
@@ -38,7 +71,7 @@ Read colours from tokens, always: a hex literal in a component is a second sourc
 
 ## The vocabulary
 
-Semantic roles, derived for every scheme in `:root` and set exactly for Bio Digital and Bio Pearl:
+Semantic roles, derived for every scheme in `:root`, set exactly for Bio Digital and Bio Pearl and overridden per palette (Slate above):
 
 | Word | Token | Meaning |
 |---|---|---|
