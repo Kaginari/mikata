@@ -26,7 +26,7 @@ task passes when its `verify.py` — kept outside the world, so no body can edit
 ## Running it
 
 ```sh
-cargo build -p mikata-tui      # builds target/debug/mikata, which runs each ask
+cargo build -p mikata-tui      # builds target/debug/mikata (under $CARGO_TARGET_DIR when set), which runs each ask
 python3 bench/run.py --check    # every task fails untouched: no model, no key
 python3 bench/run.py            # all 60 runs on the default free model
 python3 bench/run.py --tasks 01,02 --modes solo --limit 2
