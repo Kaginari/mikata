@@ -93,6 +93,8 @@ fn main() {
     desk.lock().unwrap().listed = [
         "memory",
         "gate",
+        "approval",
+        "secrets",
         "hold",
         "fold",
         "stress",
@@ -159,6 +161,14 @@ fn main() {
     );
     call(
         &mut m,
+        "docs",
+        "edit",
+        json!({"path": "README.md", "old_string": "Seconds", "new_string": "Seconds or durations like 1h30m"}),
+        "edited README.md",
+        false,
+    );
+    call(
+        &mut m,
         "4",
         "bash",
         json!({"command": "cargo test -p parser --lib parse::tests::duration"}),
@@ -216,6 +226,15 @@ fn main() {
                 stress_line: 150_000,
             },
         );
+    }
+    if args.get(5).map(String::as_str) != Some("gate") {
+        ev(
+            &mut m,
+            Event::TurnEnded {
+                ending: "answered".into(),
+            },
+        );
+        update(&mut m, Msg::Done { held: 0 });
     }
     update(&mut m, Msg::Resize(cols, rows));
     // `focus` or `zen` as the fifth argument: that view.

@@ -220,7 +220,7 @@ fn without_images_no_logo_is_drawn() {
     let head = |buf: &Buffer| -> String {
         let left = (0..buf.area.width)
             .rev()
-            .find(|&x| (0..6).any(|y| buf[(x, y)].symbol() == "┏"))
+            .find(|&x| (0..6).any(|y| buf[(x, y)].symbol() == "┌"))
             .unwrap_or(85);
         (left..buf.area.width)
             .flat_map(|x| (2..14).map(move |y| (x, y)))

@@ -122,7 +122,7 @@ Charts give each harness its own colour, checked for colour-blind readers: Mikat
 |---|---|---|
 | 1 | [Overview](01-overview.md) | what Mikata does with an ask |
 | 2 | [The loop](02-loop.md) | one turn from ask to answer, and the end gate |
-| 3 | [Architecture](03-architecture.md) | the parts: the terminal app, the board, the sandbox, configuration |
+| 3 | [Architecture](03-architecture.md) | the terminal app, the board, [reviewing a run](03-architecture.md#review-a-run), the sandbox and configuration |
 | 4 | [The client protocol](04-protocol.md) | how programs talk to Mikata |
 | 5 | [Consumption](05-consumption.md) | how spending is budgeted, metered and stopped |
 | 6 | [MCP](06-mcp.md) | connecting MCP servers, and paying only for what is used |

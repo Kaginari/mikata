@@ -94,6 +94,10 @@ fn no_subcommand_and_chat_open_the_app() {
     assert_eq!(p(&["--probe"]), Ok(Command::Probe));
     assert!(p(&["resume"]).is_err());
     assert!(p(&["resume", "a", "b"]).is_err());
+    assert_eq!(
+        p(&["--theme", "slate-light"]),
+        Ok(chat(None, None, Some("slate-light")))
+    );
     assert!(p(&["--theme", "pink"]).is_err());
     assert!(p(&["--theme", "lagoon-pink"]).is_err());
     assert_eq!(

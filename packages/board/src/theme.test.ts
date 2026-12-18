@@ -22,10 +22,11 @@ it('studio is dark with its own tone, and only while chosen', async () => {
   expect([root.dataset.theme, root.dataset.look]).toEqual(['dark', undefined]);
 });
 
-it('keeps the palette per browser, over the native look; native unless another is chosen', () => {
+it('keeps the palette per browser, over the native look; Slate unless another is chosen', () => {
   const root = document.documentElement;
   window.localStorage.removeItem('mikata.palette');
-  expect(storedPalette()).toBe('native');
+  expect(storedPalette()).toBe('slate');
+  window.localStorage.setItem('mikata.palette', 'native');
   applyPalette(storedPalette());
   expect(root.dataset.scheme).toBe('neon');
   expect(root.dataset.palette).toBeUndefined();
@@ -33,10 +34,10 @@ it('keeps the palette per browser, over the native look; native unless another i
   applyPalette(storedPalette());
   expect(root.dataset.scheme).toBe('neon');
   expect(root.dataset.palette).toBe('aurora');
-  // An unknown one reads as native, and takes the palette away.
+  // An unknown one returns to Slate.
   window.localStorage.setItem('mikata.palette', 'pink');
   applyPalette(storedPalette());
-  expect(root.dataset.palette).toBeUndefined();
+  expect(root.dataset.palette).toBe('slate');
   window.localStorage.removeItem('mikata.palette');
 });
 

@@ -50,7 +50,7 @@ export function apply(choice: Choice) {
 }
 
 /**
- * The palette, chosen per browser: the native look (Bio Digital, Bio Pearl — `data-scheme="neon"`)
+ * The palette, chosen per browser: Slate by default, the native look (Bio Digital, Bio Pearl — `data-scheme="neon"`)
  * or one of the owner's gradient systems over it (`data-palette`). The terminal app keeps its own
  * schemes: nothing here moves them.
  */
@@ -60,15 +60,15 @@ export { nativeLook, palettes };
 
 const PALETTE_KEY = 'mikata.palette';
 
-/** The stored palette; native when none, an unknown one, or storage cannot be read. */
+/** The stored palette; Slate when none, an unknown one, or storage cannot be read. */
 export function storedPalette(): PaletteChoice {
   try {
     const v = window.localStorage.getItem(PALETTE_KEY);
     return (PALETTE_CHOICES as readonly string[]).includes(v ?? '')
       ? (v as PaletteChoice)
-      : 'native';
+      : 'slate';
   } catch {
-    return 'native';
+    return 'slate';
   }
 }
 
@@ -86,7 +86,7 @@ export function usePalette(): [PaletteChoice, (p: PaletteChoice) => void] {
   useEffect(() => applyPalette(palette), [palette]);
   const set = useCallback((p: PaletteChoice) => {
     try {
-      if (p === 'native') window.localStorage.removeItem(PALETTE_KEY);
+      if (p === 'slate') window.localStorage.removeItem(PALETTE_KEY);
       else window.localStorage.setItem(PALETTE_KEY, p);
     } catch {
       // A private window: the palette lasts this page only.

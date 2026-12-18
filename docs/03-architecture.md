@@ -341,7 +341,7 @@ mikata                          # a session in this world (also: mikata chat)
 mikata --world <dir>            # a session in that world
 mikata --mode light-coding      # the mode: light-coding, the one this book describes (the lab adds two)
 mikata resume last              # pick up the newest run that stopped (or --resume <run>)
-mikata --theme lagoon-light     # a scheme (neon, ember, lagoon, harbor, dune, spice, hud) and/or dark, light, studio, auto
+mikata --theme lagoon-light     # a scheme (slate, neon, ember, lagoon, harbor, dune, spice, hud) and/or dark, light, studio, auto
 mikata --probe                  # what the terminal draws, then exit
 mikata status                   # the mode and why, the model, the key's origin, the sandbox, the budget, holes, meters, envelopes, evolutions due
 mikata run "<ask>"              # one ask without the app
@@ -1066,27 +1066,27 @@ ends — a body may recover and answer. A bench judges a gate or sandbox refusal
 the session runs in this process.
 
 `--theme` names a scheme, a variant or both (`neon-light`). Unnamed, the variant is read from `MIKATA_THEME`, else the terminal's
-background as `COLORFGBG` reports it, else dark; the scheme from `MIKATA_THEME`, else neon.
-`studio` is a third look, the dark one softer for long hours: on `neon` it is the board's Studio
+background as `COLORFGBG` reports it, else dark; the scheme from `MIKATA_THEME`, else Slate.
+`studio` is a third look, the dark one softer for long hours: on `neon` it is the board’s Native Studio
 colour for colour (`studio.page` in `@mikata/theme`, held equal by a test); any other scheme is
-softened — its surfaces a step toward graphite, its colours toward its muted text. In Studio the
-panels' frames are one quiet line, not the gradient, and a card is tinted half as much.
+softened — its surfaces a step toward graphite, its colours toward its muted text. Studio halves the card tint.
+All themes use muted panel frames and reserve the header gradient for a thin accent line.
 
 #### The terminal app
 
-<img src="./img/tui/dashboard-dark.png" width="760" alt="The terminal app in its Light view, dark: a gradient header bar, the answer and the end gate's pass banner, what changed, and one slim column: Run (Plan, Work, Verify, Land all lit), Checks, Files changed, Budgets, Guardrails">
+<img src="./img/tui/dashboard-dark.png" width="760" alt="Mikata in Light view with a completed parser change, the gate verdict, checks, files and budgets">
 
-<img src="./img/tui/approval-dark.png" width="380" alt="A real approval over the dimmed view: git push origin master boxed under a $ prompt, the plan it is bound to, its reason, and the answers as buttons"> <img src="./img/tui/focus-dark.png" width="380" alt="The Focus view: the conversation alone, a page wide, under one-row bars">
+<img src="./img/tui/approval-dark.png" width="380" alt="An approval prompt for git push origin main over the dimmed session"> <img src="./img/tui/focus-dark.png" width="380" alt="The Focus view: the conversation alone, a page wide, under one-row bars">
 
 The frames are drawn by the app itself: `cargo run -p mikata-tui --example frame -- <width> <height>
 <dark|light> [scheme] [focus|zen|gate] > frame.json`, then `node tools/tui-shot.mjs frame.json out.png`.
 
 | Part | What it shows |
 |---|---|
-| header bar | Mikata, the world's repo and branch, the mode as a pill, the model, the sandbox on or off; the state on the right — `○ idle`, `● running bash 3s`, `◆ waiting for you`. Three rows, framed, from 36 rows tall; one row below |
+| header bar | Mikata, the world's repo and branch, the mode, the model, the sandbox on or off; the state on the right — `○ idle`, `● running bash 3s`, `◆ waiting for you`. Three rows with an accent line from 36 rows tall; one row below |
 | agent loop | the conversation in a panel of its own (no frame round it under 60×16): the welcome, the transcript, the activity strip and the input |
 | welcome | the card the conversation opens on: on first run it sits at the top of the conversation and scrolls away with the transcript as messages come. One title line, **◆ Mikata**, the version and the tagline; what Mikata does in four lines (one body that writes "done" down and checks it, the end gate, the split by project, memory with provenance); the world, the model, the session, **memory** and **verify** in small capitals; the first keys |
-| transcript | each message and call a rounded card in its colour: the human's lines in gold; the body's Markdown (headings, emphasis, code highlighted, lists, quotes, links, tables) with `✦`; tool calls in their class's colour (a look blue, a write violet, an outward act orange, a destructive one red). **A tool card is two rows until opened**: `● bash  pytest -q  read`, then `⎿ ok · 2.0s · 412 passed · +3 lines` — the output's last line and how many it stands for, an edit's `+3 −0`, a failure's last line in alarm; a click or Ctrl+T opens its output, its numbered diff or a new file's head whole. Consecutive reads, indexes, greps and globs are one card (`read 4 files · grep 3 patterns`); the reasoning one quiet line; the end gate's verdict one line with its counts |
+| transcript | Slate marks your prompts in lavender and Mikata’s replies in blue. Replies support Markdown (headings, emphasis, code highlighted, lists, quotes, links, tables) with `✦`; tool cards use neutral backgrounds with muted labels for reads, lavender for writes, amber for outward acts and coral for destructive acts. **A tool card is two rows until opened**: `● bash  pytest -q  read`, then `⎿ ok · 2.0s · 412 passed · +3 lines` — the output's last line and how many it stands for, an edit's `+3 −0`, a failure's last line in alarm; a click or Ctrl+T opens its output, its numbered diff or a new file's head whole. Consecutive reads, indexes, greps and globs are one card (`read 4 files · grep 3 patterns`); the reasoning one quiet line; the end gate’s verdict with separate counts for failed and unverified checks. The first reason moves below the counts when space is tight. A long reason is clipped to the width of that row |
 | activity strip | above the input from the frame an ask is sent until its turn ends: a spinner, the phase as a verb in a moving shimmer, the time the turn has run, its tokens |
 | Done when | the list the current ask is held to — the one its own text carries (yours, a reader's, a correction kept), else the plan's only when this ask wrote it — each line ticked once the end gate passes the answer; a list an earlier ask left in the plan is never shown as the new ask's |
 | Checks | each check the end gate holds — every verify command, *tests intact*, *duties done* — as ok, failed or no result, with its time: from the gate's latest verdict, or the body's own later run of the command; a bar of how many held |
@@ -1101,11 +1101,15 @@ The frames are drawn by the app itself: `cargo run -p mikata-tui --example frame
 From 140 columns, Checks, Guardrails and Units stand in a column of their own on the left; narrower,
 every panel shares the right column as room allows, the Session panel keeping half of it, and a
 panel that cannot show four of its lines gives its place up. Below 100 columns the panels fold away.
-The colours are the `neon` scheme's unless `--theme` names another: hot pink `#ff168a` through coral
-to amber `#ffb020` on a near-black plum, success `#a3ff56`, error `#ff4757`.
+**Colors.** Slate uses the web board’s blue-gray surfaces and mint success color. Its thin
+panel borders leave the accent colors for the current selection, prompts and results. Choose
+`/theme slate dark` or `/theme slate light` while working. Use `/theme neon` for pink and amber
+with heavier frames. Set `MIKATA_THEME=neon` to keep that choice across terminal sessions.
+
+<img src="./img/tui/dashboard-light.png" width="760" alt="Slate with a light background and a verified parser change">
 
 **Views.** F2, or `/view light|advanced|focus`, switches while the session runs. *Light*, the
-default: a gradient header bar, the conversation, and one slim column: Run (Plan · Work · Verify ·
+default: a compact header with an accent line, the conversation, and one slim column: Run (Plan · Work · Verify ·
 Land, lit as far as the turn has come), Done when (once the ask has lines), Checks, Files changed
 (each path's A, M or D and the lines it gained and lost), Budgets, Guardrails. *Advanced*: the
 dashboard above, Checks, Files changed, Guardrails and Units (as tags) on the left, Run, Done when,
@@ -1284,12 +1288,10 @@ ecosystem:
 | Isekai's depth | `kit::slab`, `kit::shimmer` | solid cards — a thick bar in the hue, a face filled to the right edge, a half-row lip on top in place of a border or a blank line, so the cards stack butted together; a float (a toast, a dialog) keeps a rounded frame — every tone stepped from the palette, and a crest of light sweeping a busy word |
 | — | `kit::pixels` | Mikata's logo sent as real pixels — Kitty, iTerm2 or Sixel — where the terminal draws images |
 
-The colours are `packages/theme`'s, ported to `theme.rs`; a test reads the TypeScript file and
-fails when the two differ. That palette is the `hud` scheme. The app wears `neon` unless asked
-otherwise, and five more schemes (`ember`, `lagoon`, `harbor`, `dune`, `spice`), each built on a
-four-colour palette: its accent, the human's colour, alarm, and the tint the page and panels lean
-toward, darkened on the light page to read. A test holds every scheme in both variants to
-WCAG contrast: text 4.5:1 on its page and panels, the accent, alarm and the human's colour 3:1.
+The terminal starts in `slate`. The other schemes are `neon`, `ember`, `lagoon`, `harbor`,
+`dune`, `spice` and `hud`. The palette tests compare the terminal’s Rust values with
+`packages/theme`. They check text contrast on the page and both panel surfaces in dark and
+light variants. The terminal and browser keep their theme choices separately.
 
 ### The board
 
@@ -1299,12 +1301,42 @@ than the work board the bodies of a session share
 Vite into static files, with no router, state or chart library. It is the platform: every
 workspace, each with many sessions at once, beside the terminal app's one.
 
-<img src="./img/board/sessions-dark.png" width="640" alt="The board, dark: the glowing top bar with the workspace's pages, the rail with the workspace, its sessions and the runtime's state, a session's conversation as a timeline of steps, and its Live run — Plan, Work, Verify, Land, the log, Done when, the guardrails and the numbers">
+<img src="./img/board/sessions-dark.png" width="640" alt="Review of the latest ask with the gate verdict and recorded pytest output beside the live run">
 
 <img src="./img/board/builder-dark.png" width="640" alt="A real world's Harness Builder, dark: its units wired to the Mikata core, the plan and its lighter form off, a real run verified on the right">
 
+#### Review a run
+
+Open a session and choose a view below the header. Switching views keeps the draft intact.
+Sending a prompt returns you to **Conversation**. The live panel continues to follow the current ask.
+
+| View | What to look for |
+|---|---|
+| Conversation | Follow the full timeline, including earlier attempts and replies. |
+| Review | Read the latest ask’s verdict first, then inspect the commands. Expand **Recorded output** when the three-line preview leaves out useful context. |
+| Changes | Compare the paths reported by the gate with the edit cards and any before-and-after check output. A failed edit is an attempt. The gate’s file list records the changes it observed. |
+
+Review and Changes follow the newest ask. A new ask starts with no verdict of its own.
+An interrupted turn can end without one. A command completing successfully does not establish
+that the gate passed. A failed check produced a negative result. An unverified check gave no
+result. Either can block an answer. **Unchecked** indicates a pass with edits but no verify
+command. The board marks verification as skipped in that case.
+
+Open a past run to filter its recorded transcript with the same controls. It stays read-only
+until you resume a stopped run. The two session screenshots use scripted events from the
+board’s browser tests. The terminal screenshots use the frame example above.
+
+<img src="./img/board/conversation-dark.png" width="640" alt="Conversation showing an earlier parser change and the latest ask running a documentation build">
+
+#### Board layout
+
+**Colors.** The default web palette is **Slate**. Blue marks actions and navigation, mint
+marks successful checks, amber signals a warning and red marks a failure. Choose a palette
+in **Settings → Palette**. **Native** restores the original colors. Light, dark and Studio
+are separate choices. Auto follows the system. The board keeps both choices in this browser.
+
 **The frame.** One frame for every page (`src/ui/Platform.tsx`, `src/platform.css`). The **top
-bar** is the brand's gradient, flowing, with Mikata's mark, the workspace's pages as tabs
+bar** uses a thin accent line on Slate and in all agent sessions. Other palettes use a gradient on the remaining pages. It shows Mikata's mark, the workspace's pages as tabs
 (Sessions, Harness Builder, Plugins, Runs), search (⌘K), the theme (auto, light, dark, or
 studio: the dark page softer, the session calm, the Builder in its colours) and *New session*. The
 **rail** below it is glass cards: the workspace (a picker of every world the board knows, its

@@ -128,6 +128,7 @@ export type Entry =
       kind: 'verdict';
       key: string;
       verdict: string;
+      unchecked?: boolean;
       changed: string[];
       failures: string[];
       unverified: string[];
@@ -466,6 +467,7 @@ export class Chat {
           kind: 'verdict',
           key: '',
           verdict: event.verdict,
+          unchecked: event.unchecked === true,
           changed: event.changed,
           failures: event.failures,
           unverified: event.unverified,

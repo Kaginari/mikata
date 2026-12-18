@@ -363,6 +363,9 @@ test('a past run reads from its journal, read-only, and resumes', async ({ page 
   await expect(page.locator('.line-end')).toContainText('interrupted');
   await expect(page.locator('.composer-closed')).toContainText('read-only');
   await expect(page.getByRole('textbox')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  await expect(page.locator('.line-end')).toContainText('interrupted');
+  await expect(page.locator('.chat-body')).not.toContainText('Half done.');
   await page.getByRole('button', { name: 'Resume' }).click();
   await expect(page).toHaveURL((u) => u.hash === `#/w/${LIVE.id}/s/${CHAT}`);
   expect(resumed).toEqual({ resume: PAST });
@@ -583,4 +586,65 @@ test("a check's output is the code's own words: text, never markup", async ({ pa
   await expect(step).toContainText("+   Output: SELECT INTERVAL '1.5 DAY'");
   await expect(step).toContainText('<img src=x onerror=alert(1)>');
   await expect(step.locator('img')).toHaveCount(0);
+});
+
+test('verification gaps stay distinct from failed checks', async ({ page }) => {
+  const b = new Bridge();
+  b.emit('turnStarted', { text: 'review the parser' });
+  b.emit('gateVerdict', {
+    passed: false,
+    verdict: 'NOT_VERIFIED',
+    changed: [],
+    failures: [],
+    unverified: ['missing verifier'],
+  });
+  await openChat(page, b);
+  const cards = page.locator('.mapp-blocked');
+  await expect(cards.first()).toContainText('1 check unverified');
+  await expect(cards.first()).not.toContainText('failed');
+  b.emit('gateVerdict', {
+    passed: false,
+    verdict: 'FAIL',
+    changed: [],
+    failures: ['parser test'],
+    unverified: ['offline', 'missing verifier'],
+  });
+  await expect(cards.last()).toContainText('1 check failed · 2 checks unverified');
+  await expect(cards.last()).toContainText('parser test');
+  await expect(cards.last()).toContainText('missing verifier');
+});
+
+test('review and changes follow the latest ask', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  const b = new Bridge();
+  richTurn(b);
+  await openChat(page, b);
+  const views = page.getByRole('navigation', { name: 'Session view' });
+  await views.getByText('Review').click();
+  const review = page.getByRole('region', { name: 'Review' });
+  await expect(review).toContainText('412 passed');
+  await expect(review).toContainText('Landed');
+  await review.locator('summary', { hasText: 'Recorded output' }).click();
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: screen(`${info.project.name}-review`) });
+  await views.getByText('Changes').click();
+  await expect(page.getByRole('region', { name: 'Changes' })).toContainText('sqlglot/parser.py');
+  b.emit('turnStarted', { text: 'check the docs' });
+  await expect(page.getByRole('region', { name: 'Changes' })).not.toContainText(
+    'sqlglot/parser.py',
+  );
+  b.emit('gateVerdict', {
+    passed: true,
+    verdict: 'PASS',
+    changed: ['README.md'],
+    unchecked: true,
+    failures: [],
+    unverified: [],
+  });
+  b.emit('turnEnded', { ending: 'answered' });
+  await views.getByText('Review').click();
+  await expect(review).toContainText('No verify command ran');
+  await expect(page.locator('.ss-head .ss-badge')).toHaveText('UNCHECKED');
+  await views.getByText('Conversation').click();
+  await expect(conversation(page)).toContainText('sqlglot/parser.py');
 });

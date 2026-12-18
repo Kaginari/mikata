@@ -480,12 +480,115 @@
 }
 
 /* ── palettes ───────────────────────────────────────────────────────────────
- * The board's own alternatives to the native look (Bio Digital, Bio Pearl): the owner's seven
+ * The board's own alternatives to the native look (Bio Digital, Bio Pearl): Slate and the seven
  * gradient systems. The board sets data-palette on <html> over data-scheme="neon"; the terminal
  * app does not wear them. Each sets the brand's three stops — the top bar, the primary actions,
  * the selection —, the page and its surfaces, and every text role, nudged until it reads at
  * WCAG AA on each surface. The values are src/index.ts's `palettes`; a test keeps them equal.
  */
+:root[data-palette="slate"][data-look="studio"]:not([data-theme="light"]),
+:root[data-palette="slate"]:not([data-theme="light"]) {
+  --mn-bg: #0d1119;
+  --mn-panel: #141b26;
+  --mn-panel-raised: #1d2735;
+  --mn-line: #303c4d;
+  --mn-text: #e8edf6;
+  --mn-text-muted: #aab8cb;
+  --mn-holo: #a2bcff;
+  --mn-alarm: #ff939d;
+  --mn-gold: #f2c37c;
+  --mn-hot: #91afff;
+  --mn-coral: #83c4ef;
+  --mn-amber: #71cece;
+  --mn-on-brand: #0a1525;
+  --mn-success-text: #79dbb2;
+  --mn-error: #ff939d;
+  --mn-info: #92caff;
+  --mn-warning: #f2c37c;
+  --mn-surface-hover: #263448;
+  --mn-line-strong: #475b74;
+  --mn-success-fill: #66cfa6;
+  --mn-success-bg: #142e29;
+  --mn-success-border: #326b58;
+  --mn-success-on: #08281d;
+  --mn-warning-bg: #342b1e;
+  --mn-error-bg: #371f2b;
+  --mn-error-border: #874451;
+  --mn-info-bg: #192e49;
+}
+
+:root[data-palette="slate"][data-theme="light"] {
+  --mn-bg: #f3f6fb;
+  --mn-panel: #ffffff;
+  --mn-panel-raised: #eaf0f8;
+  --mn-line: #cdd8e6;
+  --mn-text: #182339;
+  --mn-text-muted: #4a5b74;
+  --mn-holo: #3159ae;
+  --mn-alarm: #b42542;
+  --mn-gold: #865104;
+  --mn-hot: #365ab1;
+  --mn-coral: #21699a;
+  --mn-amber: #126e75;
+  --mn-on-brand: #ffffff;
+  --mn-success-text: #09674c;
+  --mn-error: #b42542;
+  --mn-info: #235ba5;
+  --mn-warning: #865104;
+  --mn-surface-hover: #e0e9fa;
+  --mn-line-strong: #94a9c5;
+  --mn-success-fill: #147154;
+  --mn-success-bg: #e0f5eb;
+  --mn-success-border: #90c9b3;
+  --mn-success-on: #ffffff;
+  --mn-warning-bg: #fff1d7;
+  --mn-error-bg: #ffe9ee;
+  --mn-error-border: #e9a5b4;
+  --mn-info-bg: #e4efff;
+}
+
+:root[data-palette="slate"][data-scheme][data-theme] {
+  --mn-success: var(--mn-success-text);
+  --mn-race-player: var(--mn-gold);
+  --mn-text-faint: var(--mn-text-muted);
+  --mn-bio-1: var(--mn-success-fill);
+  --mn-bio-2: var(--mn-success-fill);
+  --mn-bio-3: var(--mn-success-fill);
+  --mn-error-text: var(--mn-error);
+  --mn-error-critical: var(--mn-error);
+  --mn-error-hover: var(--mn-error);
+  --mn-state-running: var(--mn-success);
+  --mn-state-thinking: var(--mn-holo);
+  --mn-state-verified: var(--mn-success);
+  --mn-state-waiting: var(--mn-warning);
+  --mn-state-failed: var(--mn-error);
+  --mn-state-blocked: var(--mn-error);
+  --mn-state-recovering: var(--mn-info);
+  --mn-state-paused: var(--mn-text-muted);
+  --mn-state-disabled: var(--mn-line-strong);
+  --mn-edge-disabled: var(--mn-line-strong);
+  --mn-canvas-grid: var(--mn-line);
+  --mn-brand-ink: var(--mn-gradient-full);
+  --mn-brand-surface: var(--mn-gradient-full);
+  --mn-glow: color-mix(in srgb, var(--mn-hot) 13%, transparent);
+  --mn-glow-soft: color-mix(in srgb, var(--mn-hot) 5%, transparent);
+  --mn-glow-success: none;
+  --mn-glow-error: none;
+}
+
+:root[data-palette="slate"][data-look="studio"][data-theme="dark"] {
+  --mn-bg: #15181e;
+  --mn-panel: #1c2028;
+  --mn-panel-raised: #242a33;
+  --mn-line: #363d49;
+  --mn-text: #dde3ee;
+  --mn-hot: #a4b9e8;
+  --mn-coral: #99bed8;
+  --mn-amber: #8ec6c6;
+  --mn-accent-keep: var(--mn-hot);
+  --mn-coral-keep: var(--mn-coral);
+}
+
 :root[data-palette="solar-flare"]:not([data-theme="light"]) {
   --mn-bg: #100c09;
   --mn-panel: #21170f;

@@ -11,7 +11,7 @@ use mikata_tools::Pending;
 use mikata_tui::app::{Cmd, Header, Model, Msg, update, view};
 use mikata_tui::approval::{ARM, CONFIRM};
 use mikata_tui::gate::Card;
-use mikata_tui::theme::{DARK, LIGHT, Rgb, Variant};
+use mikata_tui::theme::{Rgb, Variant};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
@@ -153,17 +153,17 @@ fn markdown_reads_with_its_elements_and_code_in_colour() {
     let code_bg = buf[(x, y)].bg;
     assert_eq!(
         code_bg,
-        rgb(DARK.panel_raised),
+        rgb(m.theme.p.panel_raised),
         "code sits on the raised panel"
     );
     let keyword = buf[(x, y)].fg;
     let (sx, sy) = find(&buf, "\"s\"").unwrap();
     assert_ne!(keyword, buf[(sx, sy)].fg, "keywords and strings differ");
-    assert_ne!(keyword, rgb(DARK.text), "the keyword is coloured");
+    assert_ne!(keyword, rgb(m.theme.p.text), "the keyword is coloured");
     let (hx, hy) = find(&buf, "The fix").unwrap();
     assert_eq!(
         buf[(hx, hy)].fg,
-        rgb(DARK.holo),
+        rgb(m.theme.p.holo),
         "a heading wears the accent"
     );
 }
@@ -200,10 +200,10 @@ fn an_edit_is_a_coloured_unified_diff_in_its_card() {
     open_all(&mut m);
     let buf = draw(&mut m, 100, 40);
     let (x, y) = find(&buf, "-     return this").unwrap();
-    assert_eq!(buf[(x, y)].fg, rgb(DARK.alarm));
+    assert_eq!(buf[(x, y)].fg, rgb(m.theme.p.alarm));
     let (x, y) = find(&buf, "+     return self._parse_collate(this)").unwrap();
-    assert_ne!(buf[(x, y)].fg, rgb(DARK.alarm));
-    assert_ne!(buf[(x, y)].bg, rgb(DARK.bg), "an added line is tinted");
+    assert_ne!(buf[(x, y)].fg, rgb(m.theme.p.alarm));
+    assert_ne!(buf[(x, y)].bg, rgb(m.theme.p.bg), "an added line is tinted");
 }
 
 #[test]
@@ -266,9 +266,9 @@ fn long_output_folds_and_an_error_is_in_the_alarm_colour() {
     assert!(scr.contains("⎿ ok · 0ms · line 10 · +9 lines"), "{scr}");
     assert!(!scr.contains("line 4"), "{scr}");
     let (x, y) = find(&buf, "refused: destructive").unwrap();
-    assert_eq!(buf[(x, y)].fg, rgb(DARK.alarm));
+    assert_eq!(buf[(x, y)].fg, rgb(m.theme.p.alarm));
     let (x, y) = find(&buf, "failed").unwrap();
-    assert_eq!(buf[(x, y)].fg, rgb(DARK.alarm));
+    assert_eq!(buf[(x, y)].fg, rgb(m.theme.p.alarm));
 }
 
 #[test]
@@ -332,7 +332,7 @@ fn the_header_and_the_status_bar_read_what_the_observer_gave() {
     for want in [
         "◆ Mikata",
         "repo sqlglot",
-        "mode  light-coding",
+        "mode light-coding",
         "model deepseek-v4-flash",
     ] {
         assert!(r[0].contains(want), "{want} missing: {}", r[0]);
@@ -400,15 +400,15 @@ fn the_light_theme_paints_a_light_page() {
     );
     let buf = draw(&mut m, 80, 24);
     // The page under the header bar, and the Agent loop panel's face.
-    assert_eq!(buf[(1, 0)].bg, rgb(LIGHT.bg));
-    assert_eq!(buf[(78, 2)].bg, rgb(LIGHT.panel));
+    assert_eq!(buf[(1, 0)].bg, rgb(m.theme.p.bg));
+    assert_eq!(buf[(78, 2)].bg, rgb(m.theme.p.panel));
     let (x, y) = find(&buf, "hello").unwrap_or_else(|| panic!("{}", screen(&buf)));
-    assert_eq!(buf[(x, y)].fg, rgb(LIGHT.text));
+    assert_eq!(buf[(x, y)].fg, rgb(m.theme.p.text));
     let (x, y) = find(&buf, "def").unwrap();
-    assert_eq!(buf[(x, y)].bg, rgb(LIGHT.panel_raised));
+    assert_eq!(buf[(x, y)].bg, rgb(m.theme.p.panel_raised));
     assert_ne!(
         buf[(x, y)].fg,
-        rgb(LIGHT.text),
+        rgb(m.theme.p.text),
         "highlighted in the light variant too"
     );
 }

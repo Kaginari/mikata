@@ -60,7 +60,8 @@ export function stages(view: ChatView | undefined, planOn: boolean): [Stage, Sta
     if (s === 'Plan' && !planOn) return [s, 'skipped'];
     if (s === 'Land' && verdict !== undefined && !repairing)
       return [s, verdict.verdict === 'PASS' ? 'done' : 'failed'];
-    if (s === 'Verify' && verdict !== undefined && !repairing) return [s, 'done'];
+    if (s === 'Verify' && verdict !== undefined && !repairing)
+      return [s, verdict.unchecked ? 'skipped' : 'done'];
     if (at >= 0) return [s, i < at ? 'done' : i === at ? 'now' : 'next'];
     // Not running: as far as the turn came.
     const reached =
@@ -108,6 +109,10 @@ export function logLines(
       out.push([mark, tone, `${c.name}: ${summary(c.name, c.input)}`, c.began]);
     }
     if (e.kind === 'verdict') {
+      if (e.unchecked) {
+        out.push(['–', 'quiet', 'end gate: no verify command ran', last]);
+        continue;
+      }
       const ok = e.verdict === 'PASS';
       last = e.at ?? last;
       out.push([ok ? '✔' : '✘', ok ? 'ok' : 'alarm', `end gate: ${e.verdict.toLowerCase()}`, last]);

@@ -107,9 +107,18 @@ it wrong does not land. Outside the app: `mikatad memory wrong "<what still fail
 
 ### The terminal app
 
-<img src="docs/img/tui/dashboard-dark.png" width="820" alt="The terminal app in its Light view: a gradient header bar, the answer and the end gate's pass banner, and one slim column with the run's steps, checks, files changed, budgets and guardrails">
+<img src="docs/img/tui/dashboard-dark.png" width="820" alt="Mikata in the dark Slate theme and Light view with a completed parser change, the gate verdict, checks, files and budgets">
 
-Three views; **F2** switches between them. **Light**, the default, puts the conversation beside
+**Slate** is the default terminal theme. Lavender marks your prompts, blue marks Mikata’s
+replies, and mint marks successful checks. Use `/theme neon` to bring back the original colors
+or `/theme slate` to switch back. For a [light background](docs/img/tui/dashboard-light.png),
+start with `mikata --theme slate-light`.
+
+Start with the **end gate** to see what passed, failed or could not be verified. In a narrow
+terminal, the first reason gets its own row when it won’t fit beside the counts. Use **Alt+↑/↓**
+to select a tool card and **Ctrl+T** to inspect its output or diff.
+
+**F2** cycles through three views. **Light**, the default, puts the conversation beside
 one slim column: the run's steps (Plan · Work · Verify · Land), the checks, the files changed, the
 budgets. **Advanced** shows every panel. **Focus** shows the conversation alone; **Ctrl+L** goes
 there and back. **Ctrl+O** shows every thought whole. `--theme studio` is the dark look, softer,
@@ -117,11 +126,22 @@ for long hours.
 
 ### The web board
 
-<img src="docs/img/board/sessions-dark.png" width="820" alt="The web board: a session's conversation as a timeline of steps beside its live run, under the brand's top bar">
+<img src="docs/img/board/sessions-dark.png" width="820" alt="Review of the latest ask with the gate verdict and recorded pytest output beside the live run">
 
 `mikata --web`, or `mikatad board --open`, opens the board on your machine. It shows every
 project you work in and their sessions. Start a session from the **Harness Builder**, where you
 choose what is switched on. Follow it live, answer its approvals, and read past runs.
+
+The board opens in **Slate**. Choose **Settings → Palette → Native** for the original pink
+and amber colors. Your browser remembers the palette independently of the terminal theme.
+
+Open **Review** to check the latest ask. Expand **Recorded output** for longer commands.
+**Changes** shows edits and any before-and-after output. **Conversation** returns to the full
+timeline. The same three views work in read-only past runs.
+
+An **Unchecked** result means changes landed without a verification command. A **Not verified**
+verdict means a check gave no result and the gate blocked the answer.
+[See how to review a run](docs/03-architecture.md#review-a-run).
 
 The board listens on your machine only. From another machine, forward the port over SSH
 (`ssh -L 7878:127.0.0.1:7878 <host>`).

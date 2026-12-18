@@ -68,6 +68,22 @@ fn every_scheme_equals_the_typescript_one() {
     for s in Scheme::ALL.into_iter().filter(|s| *s != Scheme::Hud) {
         for (v, name) in [(Variant::Dark, "Dark"), (Variant::Light, "Light")] {
             let t = Theme::of(s, v);
+            // Slate lives in the board's palette table. The dark terminal uses the
+            // blue action colour for its accent, and lavender for the human's input.
+            if s == Scheme::Slate {
+                let slate = src.split_once("  slate: {").unwrap().1;
+                let board = object(slate, &format!("    {}: {{", name.to_lowercase()));
+                for (key, colour) in t.p.named() {
+                    let key = if key == "holo" && v == Variant::Dark {
+                        "hot"
+                    } else {
+                        key
+                    };
+                    assert_eq!(board[key], colour.css(), "{name} {key}");
+                }
+                assert_eq!(board["successText"], t.success.css());
+                continue;
+            }
             let mut named = t.p.named();
             named.push(("player", t.races.player));
             let head = format!("export const {}{name}", s.word());
