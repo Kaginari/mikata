@@ -34,7 +34,8 @@ Slate's rules:
 Where it lives: the board sets `data-palette="slate"` over `data-scheme="neon"` (Settings →
 Palette; **Native** is Bio), `packages/theme/src/tokens.css` under `/* ── palettes`, mirrored in
 `src/index.ts`'s `palettes`; the terminal's `Scheme::Slate` in `crates/mikata-tui/src/theme.rs`
-(`/theme slate|neon|studio`). The website (mikata.kaginari.org) wears Slate too.
+(`/theme slate|neon|studio`). The website (mikata.kaginari.org) keeps Bio by the owner's choice (2026-12-20); only its
+terminal screenshot shows Slate.
 
 ## Bio Digital and Bio Pearl, the native look
 
