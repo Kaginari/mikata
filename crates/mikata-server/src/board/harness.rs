@@ -161,11 +161,23 @@ mod tests {
             !held.on && !held.frame,
             "the lab's held lines are listed, off"
         );
+        let brief = h.units.iter().find(|u| u.id == "retry_brief").unwrap();
+        assert!(
+            !brief.on && !brief.frame,
+            "the lab's retry brief is listed, off"
+        );
+        let off = [
+            "plan",
+            "plan_lite",
+            "tests",
+            "try",
+            "requirements",
+            "retry_brief",
+        ];
         assert!(
             h.units
                 .iter()
-                .filter(|u| !["plan", "plan_lite", "tests", "try", "requirements"]
-                    .contains(&u.id.as_str()))
+                .filter(|u| !off.contains(&u.id.as_str()))
                 .all(|u| u.on),
             "every other native unit is on"
         );

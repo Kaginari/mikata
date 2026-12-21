@@ -31,6 +31,7 @@ pub mod prove;
 pub mod queue_tool;
 pub mod requirements;
 pub mod resume;
+pub mod retry;
 pub mod returns;
 pub mod route;
 pub mod run;

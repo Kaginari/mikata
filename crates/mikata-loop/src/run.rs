@@ -1880,6 +1880,7 @@ impl Run {
         );
         self.stand_before();
         self.hold_the_lines(text);
+        self.forget_attempts();
         // The step budget, the clock and the stress instruments are each commission's: a human
         // ask is one. The time a session sat waiting for its next ask is no ask's; a run whose
         // dispatcher gave it its time keeps that time.
@@ -2538,6 +2539,28 @@ impl Run {
         if let Some(text) = held.open(ask, secs, &self.tools, &mut self.cx) {
             self.record(&Beat::Note { text });
         }
+    }
+
+    /// The session's own run starts each ask with no member's attempt kept ([`crate::retry`]).
+    fn forget_attempts(&self) {
+        if self.caller.commission.is_none()
+            && let Some(briefs) = self.commissioner.as_ref().and_then(|c| c.retries.as_ref())
+        {
+            briefs.forget();
+        }
+    }
+
+    /// The body's own checks run on the world as it stands, no change judged
+    /// ([`crate::gate::EndGate::run_alone`]): each that failed or gave no result, nothing when
+    /// every one held; `None` for a body with no check.
+    pub(crate) fn checks_now(&mut self) -> Option<Vec<String>> {
+        let gate = (self.gate.as_ref()).filter(|g| !g.verify.is_empty() || !g.held.is_empty())?;
+        Some(gate.run_alone(&self.tools, &mut self.cx))
+    }
+
+    /// A note in this run's journal from the harness: nothing of it reaches the body.
+    pub(crate) fn journal_note(&mut self, text: String) {
+        self.record(&Beat::Note { text });
     }
 
     /// How long a case may run: the end gate's limit for a verify line.

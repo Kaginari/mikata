@@ -793,6 +793,9 @@ fn build(
         requirements: (mode == Mode::Structured
             && on_at_open(config, &composition, crate::units::REQUIREMENTS))
         .then(Arc::default),
+        retries: (mode == Mode::Collective
+            && on_at_open(config, &composition, crate::units::RETRY_BRIEF))
+        .then(Arc::default),
     });
     let session_mcp = commissioner.mcp.clone();
     let setup = Setup {

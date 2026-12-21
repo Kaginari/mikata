@@ -160,6 +160,7 @@ impl World {
             guts: None,
             collective: false,
             requirements: None,
+            retries: None,
             world: world.clone(),
             model,
             prices: anthropic_prices().unwrap(),

@@ -291,6 +291,119 @@ exactly there. They contradicted each other in every group of two or three on th
 failed. That case, with its candidate outputs, is a question to put to you, and with examples the
 same asks passed 15 of 16.
 
+**Being tried again, off by default: a member hears its last attempt.** The one change on trial
+in the collective is in the `retry_brief` unit (`mikata --mode collective-coding --units
++retry_brief`). A member sent back reads the board, where its findings (`@F`) and what it wrote
+(`@W`) were posted; its failure and its open question went to the Summoner alone. In five saved
+collective sessions 54 of 75 assignments went to a member already used in the session, and those
+members made 2,507 of the 3,221 member calls; on a3244779, a member sent the same order four
+times was told its first finding and neither its failure nor its question.
+
+With the unit on, the harness keeps each member's last attempt at an order, in memory, for the
+rest of the ask. The next attempt at the same order opens with a brief of at most 700 bytes: what
+the harness measured (each line's mark, the first line of each check that failed, whether the
+landing stood), then, apart, what the member said (its status and its questions), each made one
+line and cut short. The same order is the same member, the same lines by name and text, and the
+same checks on its card, never a line's name alone. When the tree moved since, what was measured
+is said to be of the tree then, and the member's checks run again before it starts. An order that
+names no line cannot be matched: no brief, and the journal says so. No model is asked anything,
+nothing outlives the ask, and the retry limit, the law and what is put back are as they were.
+
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    darkMode: true
+    background: "#07050a"
+    fontFamily: "Inter, Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif"
+    fontSize: "15px"
+    primaryColor: "#3d2b40"
+    primaryTextColor: "#f5eff7"
+    primaryBorderColor: "#3d2b40"
+    secondaryColor: "#59405d"
+    secondaryTextColor: "#f5eff7"
+    secondaryBorderColor: "#59405d"
+    tertiaryColor: "#110c14"
+    tertiaryTextColor: "#f5eff7"
+    tertiaryBorderColor: "#3d2b40"
+    lineColor: "#ff168a"
+    textColor: "#f5eff7"
+    titleColor: "#f5eff7"
+    edgeLabelBackground: "#07050a"
+    clusterBkg: "#110c14"
+    clusterBorder: "#3d2b40"
+    noteBkgColor: "#ffb020"
+    noteTextColor: "#1a1205"
+    noteBorderColor: "#ffb020"
+    actorBkg: "#3d2b40"
+    actorBorder: "#3d2b40"
+    actorTextColor: "#f5eff7"
+    actorLineColor: "#59405d"
+    signalColor: "#ff655c"
+    signalTextColor: "#f5eff7"
+    labelBoxBkgColor: "#3d2b40"
+    labelBoxBorderColor: "#3d2b40"
+    labelTextColor: "#f5eff7"
+    loopTextColor: "#f5eff7"
+    activationBkgColor: "#ff168a"
+    activationBorderColor: "#ff168a"
+    sequenceNumberColor: "#07050a"
+    transitionColor: "#ff168a"
+    transitionLabelColor: "#f5eff7"
+    stateLabelColor: "#f5eff7"
+    stateBkg: "#3d2b40"
+    labelBackgroundColor: "#07050a"
+    compositeBackground: "#110c14"
+    compositeTitleBackground: "#3d2b40"
+    altBackground: "#110c14"
+    specialStateColor: "#b6f542"
+    innerEndBackground: "#b6f542"
+  flowchart:
+    wrappingWidth: 360
+---
+flowchart TD
+    subgraph MIKATA_BG[" "]
+      direction TB
+      O1("Summoner orders slime-m<br/>for D2")
+      A1("Attempt 1 fails")
+      BD[("The board<br/>its findings, what it wrote")]
+      K[("Kept for this ask, in memory<br/>measured: marks, failed checks, landing<br/>said: status, open questions")]
+      O2("Summoner orders slime-m<br/>for D2 again")
+      Q("Same member, same lines<br/>and text, same checks?")
+      BR("A brief, at most 700 bytes:<br/>what was measured, then what was said")
+      T("The tree moved since:<br/>measured is of the tree then,<br/>its checks run again now")
+      X("No brief, journaled")
+      A2("Attempt 2 opens with it")
+      O1 --> A1
+      A1 -- "@F and @W" --> BD
+      A1 -- "the rest of its report" --> K
+      O2 --> Q
+      K --> Q
+      Q -- "yes" --> BR
+      Q -- "the order names<br/>no line" --> X
+      BR -. "when files changed" .-> T
+      BR --> A2
+      BD --> A2
+    end
+    classDef throne fill:#ff168a,stroke:#ff168a,stroke-width:2px,color:#07050a
+    class O1,O2 throne
+    classDef slime fill:#19c3b0,stroke:#19c3b0,stroke-width:2px,color:#07050a
+    class A1,A2 slime
+    classDef store fill:#ff655c,stroke:#ff655c,stroke-width:1.5px,color:#1a0a0a
+    class BD,K store
+    classDef step fill:#3d2b40,stroke:#3d2b40,stroke-width:1.5px,color:#f5eff7
+    class Q,T step
+    classDef gate fill:#b6f542,stroke:#b6f542,stroke-width:2px,color:#203008
+    class BR gate
+    classDef outside fill:#59405d,stroke:#59405d,stroke-width:1.5px,color:#f5eff7
+    class X outside
+    style MIKATA_BG fill:#07050a,stroke:#3d2b40,color:#07050a
+```
+
+Whether it saves calls is the pilot's to say: the bar is a fifth fewer calls on repeated
+assignments, with no fewer tasks done and no more spent.
+
 ## Technical detail
 
 ### Starting them

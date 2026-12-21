@@ -51,7 +51,7 @@ pub fn native(id: &str) -> Option<Box<dyn Unit<Cx>>> {
         FOLD | STRESS => Some(switch(id, SafePoint::Batch, false)),
         WHAT_CHANGED => Some(switch(id, SafePoint::Ask, true)),
         TESTS => Some(Box::new(Tests::new())),
-        REQUIREMENTS => Some(switch(id, SafePoint::Session, false)),
+        REQUIREMENTS | RETRY_BRIEF => Some(switch(id, SafePoint::Session, false)),
         PLAN | PLAN_LITE | TRY => Some(Box::new(Switch::new(
             Manifest::new(id, env!("CARGO_PKG_VERSION"))
                 .safe_point(SafePoint::Session)
@@ -172,10 +172,10 @@ pub fn profile(name: &str) -> Option<mikata_config::Composition> {
 pub const PLAN_LITE: &str = "plan_lite";
 
 /// The native units the default composition leaves off: asked for by name.
-pub const OPTIONAL: &[&str] = &[PLAN_LITE, TESTS, TRY, REQUIREMENTS];
+pub const OPTIONAL: &[&str] = &[PLAN_LITE, TESTS, TRY, REQUIREMENTS, RETRY_BRIEF];
 
 /// The units a session opens without unless the human's ask or global file switches them on.
-pub const OFF_BY_DEFAULT: &[&str] = &[PLAN, PLAN_LITE, TESTS, TRY, REQUIREMENTS];
+pub const OFF_BY_DEFAULT: &[&str] = &[PLAN, PLAN_LITE, TESTS, TRY, REQUIREMENTS, RETRY_BRIEF];
 
 /// The ask's `Done when` lines held by their own cases ([`crate::requirements`]): the lab's, in
 /// structured-coding only, decided as the session opens, off by default. A line that names its
@@ -184,6 +184,12 @@ pub const OFF_BY_DEFAULT: &[&str] = &[PLAN, PLAN_LITE, TESTS, TRY, REQUIREMENTS]
 /// session's own answer is refused while a case fails. Nothing of the prompt changes. In
 /// light-coding and collective-coding it does nothing.
 pub const REQUIREMENTS: &str = "requirements";
+
+/// The retry brief ([`crate::retry`]): the lab's, in collective-coding only, decided as the
+/// session opens, off by default. A member sent the same order again in one ask opens it with what
+/// the harness measured of its last attempt and, apart, what it said, at most 700 bytes. Nothing of
+/// the prompt changes. In light-coding and structured-coding it does nothing.
+pub const RETRY_BRIEF: &str = "retry_brief";
 
 /// The tests toolbox ([`mikata_tools::tests_tool`]): the `run_tests` tool and the prompt's line
 /// for it, as the session opens, off by default. While it is on, the first `bash` command that

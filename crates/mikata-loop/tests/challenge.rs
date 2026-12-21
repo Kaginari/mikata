@@ -121,6 +121,7 @@ impl World {
             guts: None,
             collective: false,
             requirements: None,
+            retries: None,
             world: self.world().canonicalize().unwrap(),
             model,
             prices: anthropic_prices().unwrap(),

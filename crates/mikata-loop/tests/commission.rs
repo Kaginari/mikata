@@ -95,7 +95,7 @@ impl World {
             None,
             0,
             RaceSteps::default(),
-            (reply_tokens, false, false),
+            (reply_tokens, false, false, false),
         )
     }
 
@@ -116,7 +116,7 @@ impl World {
             router,
             slice_floor,
             steps,
-            (None, false, false),
+            (None, false, false, false),
         )
     }
 
@@ -129,7 +129,7 @@ impl World {
         router: Option<mikata_loop::commission::Router>,
         slice_floor: u64,
         steps: RaceSteps,
-        (reply_tokens, collective, held): (Option<u32>, bool, bool),
+        (reply_tokens, collective, held, briefs): (Option<u32>, bool, bool, bool),
     ) -> Run {
         let mut cx = Context::new(Race::Summoner, &self.0, &["."])
             .with_sandbox(Sandbox::None("commission tests run unguarded".into()))
@@ -149,6 +149,7 @@ impl World {
             guts: None,
             collective,
             requirements: held.then(Arc::default),
+            retries: briefs.then(Arc::default),
             world: self.0.canonicalize().unwrap(),
             model: model.clone(),
             prices: anthropic_prices().unwrap(),
@@ -213,7 +214,7 @@ impl World {
             None,
             0,
             RaceSteps::default(),
-            (None, true, false),
+            (None, true, false, false),
         )
     }
 
@@ -4571,7 +4572,7 @@ impl World {
             None,
             0,
             RaceSteps::default(),
-            (None, false, held),
+            (None, false, held, false),
         )
         .with_gate(mikata_loop::EndGate::default())
     }
@@ -5019,4 +5020,229 @@ fn one_part(
         ScriptedModel::text("@S DONE\n@E"),
     ]);
     out
+}
+
+impl World {
+    /// The Summoner of a collective whose members' attempts are kept for a retry brief (the
+    /// `retry_brief` unit), or not.
+    fn summoner_briefed(&self, model: Arc<ScriptedModel>, briefs: bool) -> Run {
+        self.summoner_built(
+            model,
+            true,
+            None,
+            None,
+            0,
+            RaceSteps::default(),
+            (None, true, false, briefs),
+        )
+    }
+
+    /// A member of the collective, pinned: `short` writes `zone` and checks `check`.
+    fn member(&self, short: &str, zone: &str, check: &str) {
+        self.doc(
+            "slime",
+            short,
+            &format!(
+                "# slime-{short}\n\n- **Race:** slime\n- **Reports to:** summoner\n- **Territory:** {zone}\n- **Verify:** `{check}`\n"
+            ),
+        );
+        pin(&self.0, &format!("slime-{short}"), &[check]);
+    }
+}
+
+/// The board the collective tests start from, as the Summoner writes it: the brief and the list.
+fn the_board(id: &str, list: &str) -> Result<mikata_provider::Response, mikata_provider::Error> {
+    ScriptedModel::tool(
+        id,
+        "write",
+        json!({"path": ".mikata/tmp/board.md", "content": format!("## Brief\nLeave a marker\n\n## Done when\n{list}")}),
+    )
+}
+
+/// One order to `to` for D1 and the member's failed answer, its words named `tag`.
+fn failed_once(
+    to: &str,
+    tag: &str,
+) -> [Result<mikata_provider::Response, mikata_provider::Error>; 2] {
+    [
+        ScriptedModel::tool(
+            &format!("c-{tag}"),
+            "commission",
+            json!({"to": to, "ask": "leave lib/done.txt", "lines": ["D1"]}),
+        ),
+        ScriptedModel::text(&format!(
+            "@S FAIL {tag}-status\n@F lib/a.txt:1 {tag}-finding\n@? {tag}-question\n@E"
+        )),
+    ]
+}
+
+/// The member requests of a collective's run, in order.
+fn member_requests(model: &ScriptedModel) -> Vec<String> {
+    model
+        .requests()
+        .iter()
+        .filter(|r| format!("{:?}", r.system).contains("member of a collective"))
+        .map(|r| format!("{:?}", r.messages))
+        .collect()
+}
+
+/// The diagnostic of 21 December 2026, with the `retry_brief` unit off and on: one order sent four
+/// times to the same member, each attempt failing with a status, a finding and a question. Off,
+/// the next attempt hears the finding (the board) and neither the failure nor the question. On, it
+/// hears the last attempt's, once each, what was measured apart from what was said, and nothing
+/// of the attempts before the last.
+#[tokio::test]
+async fn a_member_sent_the_same_order_again_hears_its_last_attempt() {
+    for briefs in [false, true] {
+        let w = World::new(&format!("retry-same-{briefs}"));
+        w.member("m", "lib/", "test -f lib/done.txt");
+        fs::write(w.0.join("lib/a.txt"), "start\n").unwrap();
+        let mut script = vec![the_board("b0", "- D1: lib/done.txt holds done\n")];
+        for tag in ["first", "second", "third", "fourth"] {
+            script.extend(failed_once("slime-m", tag));
+        }
+        script.push(ScriptedModel::text("No marker."));
+        let model = Arc::new(ScriptedModel::new(script));
+        let mut run = w.summoner_briefed(model.clone(), briefs);
+        let ending = run.ask("leave a marker", &mut |_| {}).await;
+        assert!(matches!(ending, Ending::Answered(_)), "{ending:?}");
+        let asked = member_requests(&model);
+        assert_eq!(asked.len(), 4);
+        assert!(!asked[0].contains("Your last attempt"), "{}", asked[0]);
+        assert!(
+            asked[1].contains("first-finding"),
+            "the board: {}",
+            asked[1]
+        );
+        if !briefs {
+            assert!(
+                !asked[1].contains("first-question") && !asked[1].contains("first-status"),
+                "{}",
+                asked[1]
+            );
+            continue;
+        }
+        let second = &asked[1];
+        assert!(
+            second.contains("Your last attempt at this order, in this ask (attempt 1, D1)."),
+            "{second}"
+        );
+        assert_eq!(second.matches("first-question").count(), 1, "{second}");
+        assert_eq!(second.matches("first-status").count(), 1, "{second}");
+        let measured = second.find("Measured by the harness:").unwrap();
+        let said = second.find("Said by you then, not checked:").unwrap();
+        assert!(
+            second[measured..said].contains("D1 unchecked") && measured < said,
+            "{second}"
+        );
+        assert!(
+            second[measured..said].contains("it landed nothing"),
+            "{second}"
+        );
+        let fourth = &asked[3];
+        assert!(fourth.contains("(attempt 3, D1)"), "{fourth}");
+        assert!(fourth.contains("third-question"), "{fourth}");
+        assert!(
+            !fourth.contains("first-question") && !fourth.contains("second-question"),
+            "only the last attempt: {fourth}"
+        );
+        let journals: Vec<String> = fs::read_dir(w.0.join(".mikata/instruments/loop"))
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|e| fs::read_to_string(e.path()).unwrap())
+            .collect();
+        let delivered = journals
+            .iter()
+            .filter(|j| j.contains("retry brief: attempt"))
+            .count();
+        assert_eq!(delivered, 3, "each brief is journaled where it was given");
+    }
+}
+
+/// The same order is the same member, lines and checks: another member hears nothing of it, nor
+/// does an order that names no line (journaled as left out), a new ask, or a new session. When
+/// the tree moved since the attempt, what was measured is said to be of the tree then and the
+/// member's check runs again.
+#[tokio::test]
+async fn a_brief_is_the_members_own_and_says_when_the_tree_moved() {
+    let w = World::new("retry-scope");
+    w.member("m", "lib/", "test -f lib/done.txt");
+    fs::create_dir_all(w.0.join("data")).unwrap();
+    w.member("n", "data/", "test -f data/done.txt");
+    let model = Arc::new(ScriptedModel::new([
+        the_board("b0", "- D1: lib/done.txt holds done\n"),
+        failed_once("slime-m", "m1")[0].clone(),
+        ScriptedModel::text("@S FAIL m1-status sk-m-7f3a\n@? m1-question\n@E"),
+        // Another member, the same line: nothing of slime-m's attempt.
+        failed_once("slime-n", "n1")[0].clone(),
+        ScriptedModel::tool(
+            "wn",
+            "write",
+            json!({"path": "data/done.txt", "content": "done\n"}),
+        ),
+        ScriptedModel::text("@S DONE\n@W data/done.txt\n@E"),
+        // slime-m again, the tree moved under it.
+        failed_once("slime-m", "m2")[0].clone(),
+        ScriptedModel::text("@S FAIL m2-status\n@E"),
+        // An order that names no line cannot be matched.
+        ScriptedModel::tool(
+            "c-free",
+            "commission",
+            json!({"to": "slime-m", "ask": "look again"}),
+        ),
+        ScriptedModel::text("@S FAIL free-status\n@E"),
+        ScriptedModel::text("Not yet."),
+        // The next ask of the same session forgets the last one's attempts.
+        failed_once("slime-m", "m3")[0].clone(),
+        ScriptedModel::text("@S FAIL m3-status\n@E"),
+        ScriptedModel::text("Still not."),
+    ]));
+    let mut run = w.summoner_briefed(model.clone(), true);
+    run.ask("leave a marker", &mut |_| {}).await;
+    run.ask("leave a marker", &mut |_| {}).await;
+    // slime-m, slime-n (it writes, then answers), slime-m again, the order with no line, and
+    // slime-m in the next ask.
+    let asked = member_requests(&model);
+    assert_eq!(asked.len(), 6, "{asked:#?}");
+    for theirs in &asked[1..3] {
+        assert!(
+            !theirs.contains("Your last attempt") && !theirs.contains("sk-m-7f3a"),
+            "another member hears nothing of it: {theirs}"
+        );
+    }
+    let again = &asked[3];
+    assert!(again.contains("(attempt 1, D1)"), "{again}");
+    assert!(
+        again.contains("on the tree as it was then (it changed since: `data/done.txt`)"),
+        "{again}"
+    );
+    assert!(
+        again.contains("Run again now: traits hold: `test -f lib/done.txt` failed"),
+        "its check ran again: {again}"
+    );
+    assert!(!asked[4].contains("Your last attempt"), "{}", asked[4]);
+    assert!(
+        !asked[5].contains("Your last attempt"),
+        "a new ask: {}",
+        asked[5]
+    );
+    let notes: Vec<String> = fs::read_dir(w.0.join(".mikata/instruments/loop"))
+        .unwrap()
+        .filter_map(Result::ok)
+        .map(|e| fs::read_to_string(e.path()).unwrap())
+        .collect();
+    assert!(
+        notes.iter().any(|j| j.contains("retry brief: left out")),
+        "the leaving out is journaled"
+    );
+    // A new session over the same world keeps nothing of this one's.
+    let model = Arc::new(ScriptedModel::new([
+        failed_once("slime-m", "s1")[0].clone(),
+        ScriptedModel::text("@S FAIL s1-status\n@E"),
+        ScriptedModel::text("Fresh."),
+    ]));
+    let mut run = w.summoner_briefed(model.clone(), true);
+    run.ask("leave a marker", &mut |_| {}).await;
+    let asked = member_requests(&model);
+    assert!(!asked[0].contains("Your last attempt"), "{}", asked[0]);
 }
