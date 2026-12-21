@@ -488,6 +488,10 @@ pub struct Run {
     steer: Steer,
     /// What runs this body's commissions, when it may commission.
     commissioner: Option<Arc<crate::commission::Commissioner>>,
+    /// The ask's lines held by their own cases, for a body commissioned in a session with the
+    /// `requirements` unit on ([`crate::requirements`]); the session's own run reads its
+    /// commissioner's.
+    requirements: Option<Arc<crate::requirements::Ledger>>,
     /// Every gate verdict judged in this run and in the orders it settled, the latest last.
     verdicts: Vec<crate::gate::GateVerdict>,
     /// The run's units ([`crate::units`]): the default composition unless the human changed it.
@@ -568,6 +572,7 @@ pub struct Setup {
 impl Run {
     /// A fresh run.
     #[must_use]
+    #[allow(clippy::too_many_lines)] // one line a field
     pub fn new(body: Body, limits: Limits, setup: Setup) -> Self {
         let interrupt = Arc::new(Interrupt::default());
         let frame = frame(&body.system, &setup.tools);
@@ -646,6 +651,7 @@ impl Run {
             cap_warned: false,
             steer: Steer::default(),
             commissioner: None,
+            requirements: None,
             verdicts: Vec::new(),
             units: Units::default(),
             stash: Stashes::default(),
@@ -707,6 +713,23 @@ impl Run {
         }
         self.commissioner = Some(commissioner);
         self
+    }
+
+    /// The run reads the session's held lines, when it has them ([`crate::requirements`]): each
+    /// answer's verdict carries what their cases give on the work as it stands, for its order's
+    /// marks.
+    #[must_use]
+    pub fn with_requirements(mut self, held: Option<Arc<crate::requirements::Ledger>>) -> Self {
+        self.requirements = held;
+        self
+    }
+
+    /// The session's held lines, when the `requirements` unit is on: this body's own, or, for the
+    /// session's run, its commissioner's.
+    fn held_lines(&self) -> Option<Arc<crate::requirements::Ledger>> {
+        self.requirements
+            .clone()
+            .or_else(|| self.commissioner.as_ref()?.requirements.clone())
     }
 
     /// The failed acts of this run's last ask, for the council.
@@ -1856,6 +1879,7 @@ impl Run {
             }],
         );
         self.stand_before();
+        self.hold_the_lines(text);
         // The step budget, the clock and the stress instruments are each commission's: a human
         // ask is one. The time a session sat waiting for its next ask is no ask's; a run whose
         // dispatcher gave it its time keeps that time.
@@ -2459,6 +2483,7 @@ impl Run {
             return None;
         };
         let mut verdict = gate.judge(before, answer, &self.tools, &mut self.cx);
+        self.judge_the_lines(&mut verdict);
         // The list is run over the work as it stands. An answer that changed nothing and handed
         // in no check is an answer, or a question back: not judged.
         self.done_judged = crate::done::Judged::default();
@@ -2497,6 +2522,77 @@ impl Run {
         }
         self.hand_back(crate::done::moved_note(&news));
         true
+    }
+
+    /// The session's own run opens the ask's lines held by their own cases, with the
+    /// `requirements` unit on ([`crate::requirements::Ledger::open`]): each case run once on the
+    /// tree as the ask found it, before any body changes it.
+    fn hold_the_lines(&mut self, ask: &str) {
+        if self.caller.commission.is_some() {
+            return;
+        }
+        let Some(held) = self.held_lines() else {
+            return;
+        };
+        let secs = self.gate_secs();
+        if let Some(text) = held.open(ask, secs, &self.tools, &mut self.cx) {
+            self.record(&Beat::Note { text });
+        }
+    }
+
+    /// How long a case may run: the end gate's limit for a verify line.
+    fn gate_secs(&self) -> u64 {
+        self.gate
+            .as_ref()
+            .map_or(mikata_config::VERIFY_SECS, |g| g.verify_secs)
+    }
+
+    /// The held lines' cases run on the work as it stands, for `verdict` ([`crate::requirements`]).
+    /// The session's own run — the coordinator — runs every line of the ask, and a case that
+    /// failed or gave no result fails its answer, as light-coding's list does; whatever body
+    /// changed the tree, the coordinator's answer is where the ask is judged whole. A body that
+    /// writes runs the lines its order carried, for the marks its report goes up with, and is
+    /// refused nothing: a line may need another part. A body that hands work down runs none:
+    /// its marks are read from the cases run below it.
+    fn judge_the_lines(&mut self, verdict: &mut crate::gate::GateVerdict) {
+        let Some(held) = self.held_lines() else {
+            return;
+        };
+        let top = self.caller.commission.is_none();
+        let wanted = if top {
+            held.lines()
+        } else if self.commissioner.is_none() {
+            self.cx.done().to_vec()
+        } else {
+            Vec::new()
+        };
+        if wanted.is_empty() {
+            return;
+        }
+        let secs = self.gate_secs();
+        let found = held.judge(&wanted, secs, &self.tools, &mut self.cx);
+        let at = if top {
+            "the whole ask, on the work as it stands"
+        } else {
+            "at this landing"
+        };
+        self.record(&Beat::Note {
+            text: crate::requirements::note(at, &found),
+        });
+        if top {
+            verdict
+                .failures
+                .extend(found.iter().filter(|f| f.refuses()).map(|f| {
+                    format!(
+                        "{} {} {}: {}",
+                        crate::done::SAID,
+                        f.line,
+                        f.state.word(),
+                        f.said
+                    )
+                }));
+        }
+        verdict.cases = found;
     }
 
     /// The end gate on an answer: the answer, a failure, or — the first time it fails — `None`,

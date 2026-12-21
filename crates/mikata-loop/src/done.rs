@@ -1052,7 +1052,7 @@ fn named_files(command: &str, world: &std::path::Path) -> Vec<String> {
 /// out in it, or a one-line program (`python3 -c`, `node -e`, …) of imports and prints of
 /// quoted words or numbers alone. Read narrowly: what it cannot read as such is a command that
 /// may run code, and is not refused.
-fn prints_only_words(command: &str) -> bool {
+pub(crate) fn prints_only_words(command: &str) -> bool {
     let command = command.trim();
     let (first, rest) = command
         .split_once(char::is_whitespace)
@@ -1223,7 +1223,7 @@ pub fn corrected(said: String) -> Outcome {
 }
 
 /// How a command failed, as it is said: the last line of what it said, or that it said nothing.
-fn failure(err: &str) -> &str {
+pub(crate) fn failure(err: &str) -> &str {
     if err.is_empty() {
         "it said nothing"
     } else {
@@ -1412,7 +1412,7 @@ fn runs(names: &[&str]) -> String {
 
 /// An output as a body states it: one pair of backticks around it dropped, line ends made one
 /// kind, and the blanks at its end gone.
-fn stated(text: &str) -> String {
+pub(crate) fn stated(text: &str) -> String {
     let t = text.replace("\r\n", "\n");
     let t = t.trim();
     let t = t
@@ -1425,7 +1425,7 @@ fn stated(text: &str) -> String {
 
 /// `text` with its blanks dropped and its letters made small: what a stated output is compared
 /// by, and how a line is searched for the output it states.
-fn loose(text: &str) -> String {
+pub(crate) fn loose(text: &str) -> String {
     text.chars()
         .filter(|c| !c.is_whitespace())
         .flat_map(char::to_lowercase)
@@ -1433,7 +1433,7 @@ fn loose(text: &str) -> String {
 }
 
 /// `text` cut to what is said back, on a character.
-fn clipped(text: &str) -> String {
+pub(crate) fn clipped(text: &str) -> String {
     if text.chars().count() <= SHOWN {
         return text.to_owned();
     }

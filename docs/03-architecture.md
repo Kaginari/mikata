@@ -2241,7 +2241,9 @@ starts and asks at fixed points of the loop.
 - **`[units]`** switches native units by id: `memory = false`. The default is every unit on but
   `plan` and `plan_lite`, which a session asks for by name (`plan = true`, `--units +plan`), so a
   file that names none changes nothing. The plan is off by default because it earned no pass and
-  cost more calls ([the bench](archive/bench-2026-11.md#the-plan-measured-again)). The human's
+  cost more calls ([the bench](archive/bench-2026-11.md#the-plan-measured-again)). The lab's
+  `requirements` (structured-coding only: each `Done when` line held by its own case,
+  [experimental modes](experimental/modes.md)) is off the same way. The human's
   global file may switch a unit either way. A
   world's file, tracked or local, may only switch a unit off: `true` there is a hole that says so.
   Even off, a world's switch counts only for a unit whose own manifest says switching it off

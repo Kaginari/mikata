@@ -11,6 +11,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+### Added
+
+- **Structured-coding, in the lab: each `Done when` line held by its own case**
+  (`--units +requirements`, off by default). A line that names its command and what it must give
+  is run by the harness on the tree as the ask found it and on each landing that carried it, so
+  an order's report says proven, held (it held before the work), failed or unchecked from the
+  case itself, never from an Orc's exit code. A landing is never refused for a line; the
+  Summoner's answer is refused while a case fails or gives no result. In light-coding and
+  collective-coding it does nothing ([experimental modes](docs/experimental/modes.md)).
+
 ### Changed
 
 - **A memory note can be proven by a test, even one its own session wrote.** A claim was grounded

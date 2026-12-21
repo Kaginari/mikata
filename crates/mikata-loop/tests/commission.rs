@@ -95,7 +95,7 @@ impl World {
             None,
             0,
             RaceSteps::default(),
-            (reply_tokens, false),
+            (reply_tokens, false, false),
         )
     }
 
@@ -116,7 +116,7 @@ impl World {
             router,
             slice_floor,
             steps,
-            (None, false),
+            (None, false, false),
         )
     }
 
@@ -129,7 +129,7 @@ impl World {
         router: Option<mikata_loop::commission::Router>,
         slice_floor: u64,
         steps: RaceSteps,
-        (reply_tokens, collective): (Option<u32>, bool),
+        (reply_tokens, collective, held): (Option<u32>, bool, bool),
     ) -> Run {
         let mut cx = Context::new(Race::Summoner, &self.0, &["."])
             .with_sandbox(Sandbox::None("commission tests run unguarded".into()))
@@ -148,6 +148,7 @@ impl World {
             law: mikata_loop::Law::On,
             guts: None,
             collective,
+            requirements: held.then(Arc::default),
             world: self.0.canonicalize().unwrap(),
             model: model.clone(),
             prices: anthropic_prices().unwrap(),
@@ -212,7 +213,7 @@ impl World {
             None,
             0,
             RaceSteps::default(),
-            (None, true),
+            (None, true, false),
         )
     }
 
@@ -4557,4 +4558,465 @@ async fn a_fresh_session_sets_an_old_board_aside() {
         second.contains("## Found by elf-e") && second.contains("the parser splits here"),
         "the session's own board is kept from ask to ask: {second}"
     );
+}
+
+impl World {
+    /// As [`World::summoner`], with the ask's lines held by their own cases (the `requirements`
+    /// unit) and the session's own end gate, where the whole ask is judged.
+    fn summoner_held(&self, model: Arc<ScriptedModel>, held: bool) -> Run {
+        self.summoner_built(
+            model,
+            true,
+            None,
+            None,
+            0,
+            RaceSteps::default(),
+            (None, false, held),
+        )
+        .with_gate(mikata_loop::EndGate::default())
+    }
+
+    /// What the session's own run was told aside: its journal's notes, in order.
+    fn notes(&self) -> Vec<String> {
+        Journal::<Beat>::new(self.0.join(".mikata/instruments/loop/summoner.jsonl"))
+            .read()
+            .unwrap()
+            .rows
+            .into_iter()
+            .filter_map(|b| match b {
+                Beat::Note { text } => Some(text),
+                _ => None,
+            })
+            .collect()
+    }
+}
+
+/// The diagnostic of 21 December 2026 on a3244779, with the `requirements` unit off and on. The
+/// Orc codes a check for D1 that only reads the file, a sound check, a literal, or a check of
+/// another file; the Slime writes `wrong` or `done`. Off, the mark is the exit code: a check
+/// that only reads the file passes `wrong`. On, the mark is the line's own case, run by the
+/// harness, so no check of the Orc's can pass wrong content; the Slime's landing stands and its
+/// plan item closes either way; and the session's own answer is refused while the case fails.
+#[tokio::test]
+async fn a_held_line_is_marked_by_its_own_case_never_by_the_orcs_exit_code() {
+    for (name, initial, command, content) in [
+        (
+            "read-existing",
+            Some("old\n"),
+            "cat src/done.txt",
+            "wrong\n",
+        ),
+        ("read-new", None, "cat src/done.txt", "wrong\n"),
+        ("check-wrong", None, "grep -qx done src/done.txt", "wrong\n"),
+        ("check-right", None, "grep -qx done src/done.txt", "done\n"),
+        ("literal", None, "echo done", "wrong\n"),
+        ("another-file", None, "cat src/other.txt", "wrong\n"),
+    ] {
+        for held in [false, true] {
+            let seen = one_marker((name, initial, command, content), held).await;
+            let case = format!("{name}, held {held}: {:?}\n{}", seen.ending, seen.report);
+            // The landing stands and its item closes, whatever its line says.
+            assert_eq!(seen.file, content, "{case}");
+            assert!(
+                seen.plan.contains("[x] orc-o: the done marker | D1"),
+                "{case}\n{}",
+                seen.plan
+            );
+            if !held {
+                // The exit code decides: a check that reads the file, a literal or another file
+                // passes wrong content.
+                assert_eq!(
+                    seen.report.contains("D1 PASS"),
+                    name != "check-wrong",
+                    "{case}"
+                );
+                assert!(matches!(seen.ending, Ending::Answered(_)), "{case}");
+                continue;
+            }
+            if content == "done\n" {
+                assert!(
+                    seen.report.contains(
+                        "D1 PASS  proven by the harness: `cat src/done.txt` gives `done`; before \
+the work it failed"
+                    ),
+                    "{case}"
+                );
+                assert!(matches!(seen.ending, Ending::Answered(_)), "{case}");
+            } else {
+                assert!(
+                    seen.report.contains(
+                        "D1 FAIL  the harness ran its case: `cat src/done.txt` printed `wrong`; \
+the line must give `done`"
+                    ),
+                    "{case}"
+                );
+                assert!(!seen.report.contains("D1 PASS"), "{case}");
+                let Ending::Failed(why) = &seen.ending else {
+                    panic!("the whole ask is refused while D1 fails: {case}");
+                };
+                assert!(why.contains("done when: D1 failed"), "{case}");
+            }
+            assert!(
+                seen.notes[0]
+                    .starts_with("requirements, as the ask found the tree: D1 `cat src/done.txt`"),
+                "{:?}",
+                seen.notes
+            );
+            assert!(
+                seen.notes
+                    .iter()
+                    .any(|n| n
+                        .starts_with("requirements, the whole ask, on the work as it stands: D1")),
+                "{:?}",
+                seen.notes
+            );
+        }
+    }
+}
+
+/// What one run of the marker diagnostic left: how it ended, the Elf's report, the Elf's plan,
+/// the session's notes and the file.
+struct Marker {
+    ending: Ending,
+    report: String,
+    plan: String,
+    notes: Vec<String>,
+    file: String,
+}
+
+/// One run of the marker diagnostic: the file as it starts (`initial`), the Orc's check for D1
+/// (`command`) and what the Slime writes (`content`), with the ask's lines `held` or not.
+async fn one_marker(
+    (name, initial, command, content): (&str, Option<&str>, &str, &str),
+    held: bool,
+) -> Marker {
+    let w = World::new(&format!("held-{name}-{held}"));
+    fs::write(
+        w.0.join(".mikata/elf/e/plan.md"),
+        "- [ ] orc-o: the done marker | D1\n",
+    )
+    .unwrap();
+    fs::write(w.0.join("src/other.txt"), "done\n").unwrap();
+    if let Some(text) = initial {
+        fs::write(w.0.join("src/done.txt"), text).unwrap();
+    }
+    let order = |id: &str, to: &str| {
+        ScriptedModel::tool(
+            id,
+            "commission",
+            json!({"to": to, "ask": "the done marker", "lines": ["D1"]}),
+        )
+    };
+    let mut script = vec![
+        order("c1", "elf-e"),
+        order("c2", "orc-o"),
+        ScriptedModel::tool(
+            "v1",
+            "verify",
+            json!({"to": "slime-s", "command": command, "line": "D1"}),
+        ),
+        order("c3", "slime-s"),
+        ScriptedModel::tool(
+            "w1",
+            "write",
+            json!({"path": "src/done.txt", "content": content}),
+        ),
+        ScriptedModel::text("@S DONE\n@W src/done.txt\n@E"),
+    ];
+    // A sound check red before the landing and red after stands open: said once.
+    if name == "check-wrong" {
+        script.push(ScriptedModel::text("@S DONE\n@W src/done.txt\n@E"));
+    }
+    script.extend([
+        ScriptedModel::text("@S DONE\n@E"),
+        ScriptedModel::text("@S DONE\n@E"),
+    ]);
+    // The session's answer, again each time it is refused: twice for the list, once more.
+    script.extend((0..4).map(|_| ScriptedModel::text("Finished.")));
+    let model = Arc::new(ScriptedModel::new(script));
+    let mut run = w.summoner_held(model, held);
+    let ending = run
+        .ask(
+            "src/done.txt must hold exactly done\n\n## Done when\n- D1: `cat src/done.txt` must give `done`\n",
+            &mut |_| {},
+        )
+        .await;
+    Marker {
+        ending,
+        report: w.results()[0].clone(),
+        plan: fs::read_to_string(w.0.join(".mikata/elf/e/plan.md")).unwrap(),
+        notes: w.notes(),
+        file: fs::read_to_string(w.0.join("src/done.txt")).unwrap(),
+    }
+}
+
+/// A line that names no case of its own is said unchecked on the unit's side, never PASS by an
+/// exit code, and refuses nothing: the experiment holds what the ask states.
+#[tokio::test]
+async fn a_line_with_no_case_is_unchecked_and_refuses_nothing() {
+    let w = World::new("held-prose");
+    fs::write(
+        w.0.join(".mikata/elf/e/plan.md"),
+        "- [ ] orc-o: the done marker | D1\n",
+    )
+    .unwrap();
+    let order = |id: &str, to: &str| {
+        ScriptedModel::tool(
+            id,
+            "commission",
+            json!({"to": to, "ask": "the done marker", "lines": ["D1"]}),
+        )
+    };
+    let model = Arc::new(ScriptedModel::new([
+        order("c1", "elf-e"),
+        order("c2", "orc-o"),
+        ScriptedModel::tool(
+            "v1",
+            "verify",
+            json!({"to": "slime-s", "command": "cat src/done.txt", "line": "D1"}),
+        ),
+        order("c3", "slime-s"),
+        ScriptedModel::tool(
+            "w1",
+            "write",
+            json!({"path": "src/done.txt", "content": "wrong\n"}),
+        ),
+        ScriptedModel::text("@S DONE\n@W src/done.txt\n@E"),
+        ScriptedModel::text("@S DONE\n@E"),
+        ScriptedModel::text("@S DONE\n@E"),
+        ScriptedModel::text("Finished."),
+    ]));
+    let mut run = w.summoner_held(model.clone(), true);
+    let ending = run
+        .ask(
+            "Leave a marker.\n\n## Done when\n- D1: src/done.txt holds exactly done\n",
+            &mut |_| {},
+        )
+        .await;
+    assert!(matches!(ending, Ending::Answered(_)), "{ending:?}");
+    let report = &w.results()[0];
+    assert!(
+        report.contains("D1 unchecked: it names no case of its own"),
+        "{report}"
+    );
+    assert!(!report.contains("D1 PASS"), "{report}");
+}
+
+/// Two parts and a line that needs both. The first part lands its half and keeps it while the
+/// second is missing; the session's answer is refused for the lines still red and says which;
+/// sent back, the second part lands and the whole ask holds: proven where the work made a case
+/// true, held where it was true before. Each part's report marks only the lines its order
+/// carried, from its own landing. In both orders.
+#[tokio::test]
+async fn the_coordinator_holds_the_whole_ask_and_a_first_half_stands_while_the_second_is_missing() {
+    for client_first in [false, true] {
+        let w = two_parts(&format!("held-halves-{client_first}"));
+        let (first, second) = if client_first {
+            (
+                ("slime-t", "lib/read.txt", "D2"),
+                ("slime-s", "src/id.txt", "D1"),
+            )
+        } else {
+            (
+                ("slime-s", "src/id.txt", "D1"),
+                ("slime-t", "lib/read.txt", "D2"),
+            )
+        };
+        let mut script = vec![ScriptedModel::tool(
+            "c1",
+            "commission",
+            json!({"to": "elf-e", "ask": "keep the zeroes", "lines": ["D1", "D2", "D3", "D4"]}),
+        )];
+        script.extend(one_part("a", first, &[]));
+        script.push(ScriptedModel::text("Finished."));
+        // Refused: the half that is missing, and the line that needs both.
+        script.push(ScriptedModel::tool(
+            "c5",
+            "commission",
+            json!({"to": "elf-e", "ask": "the other half", "lines": [second.2, "D4"]}),
+        ));
+        script.extend(one_part("b", second, &[]));
+        script.push(ScriptedModel::text("Finished."));
+        let model = Arc::new(ScriptedModel::new(script));
+        let mut run = w.summoner_held(model.clone(), true);
+        let ending = run.ask(HALVES, &mut |_| {}).await;
+        let notes = w.notes();
+        let case = format!("client first {client_first}: {ending:?}\n{notes:#?}");
+        assert!(matches!(ending, Ending::Answered(_)), "{case}");
+        assert!(
+            notes[0].contains("D3 `cat lib/legacy.txt` printed `7` before the work"),
+            "{case}"
+        );
+        let finals: Vec<&String> = notes
+            .iter()
+            .filter(|n| n.starts_with("requirements, the whole ask"))
+            .collect();
+        assert_eq!(finals.len(), 2, "{case}");
+        // The first half stands, proven, while the second is missing.
+        assert!(finals[0].contains(&format!("{} proven", first.2)), "{case}");
+        assert!(
+            finals[0].contains(&format!("{} failed", second.2)),
+            "{case}"
+        );
+        assert!(finals[0].contains("D3 preserved"), "{case}");
+        assert!(finals[0].contains("D4 failed"), "{case}");
+        let told = format!("{:?}", model.requests());
+        assert!(
+            told.contains(&format!("done when: {} failed", second.2))
+                && told.contains("done when: D4 failed"),
+            "the session is told what is still red: {case}"
+        );
+        // Whole.
+        for line in ["D1 proven", "D2 proven", "D3 preserved", "D4 proven"] {
+            assert!(finals[1].contains(line), "{line}: {case}");
+        }
+        // Each part's report marks the lines below it from the cases its landing ran.
+        let results = w.results();
+        assert!(
+            results[0].contains(&format!("{} PASS  proven by the harness", first.2))
+                && results[0].contains("D4 unchecked: no case of it ran below this order"),
+            "{results:#?}"
+        );
+        assert_eq!(fs::read_to_string(w.0.join("src/id.txt")).unwrap(), "007\n");
+        assert_eq!(
+            fs::read_to_string(w.0.join("lib/read.txt")).unwrap(),
+            "007\n"
+        );
+    }
+}
+
+/// Both halves land, and the second also changes what the legacy reader gives: the line that
+/// was true before the work is failed now, and the whole ask is refused until the session gives
+/// up, its work kept for the human.
+#[tokio::test]
+async fn breaking_a_line_that_held_before_the_work_leaves_the_ask_open() {
+    let w = two_parts("held-legacy");
+    let mut script = vec![ScriptedModel::tool(
+        "c1",
+        "commission",
+        json!({"to": "elf-e", "ask": "keep the zeroes", "lines": ["D1", "D2", "D3", "D4"]}),
+    )];
+    script.extend(one_part("a", ("slime-s", "src/id.txt", "D1"), &[]));
+    script.push(ScriptedModel::tool(
+        "c5",
+        "commission",
+        json!({"to": "elf-e", "ask": "the client", "lines": ["D2", "D3"]}),
+    ));
+    script.extend(one_part(
+        "b",
+        ("slime-t", "lib/read.txt", "D2"),
+        &[("lib/legacy.txt", "007\n")],
+    ));
+    script.extend((0..4).map(|_| ScriptedModel::text("Finished.")));
+    let model = Arc::new(ScriptedModel::new(script));
+    let mut run = w.summoner_held(model.clone(), true);
+    let ending = run.ask(HALVES, &mut |_| {}).await;
+    let Ending::Failed(why) = &ending else {
+        panic!("the ask stays open: {ending:?}");
+    };
+    assert!(why.contains("done when: D3 failed"), "{why}");
+    let last = w
+        .notes()
+        .into_iter()
+        .rev()
+        .find(|n| n.starts_with("requirements, the whole ask"));
+    let last = last.expect("judged whole");
+    for line in ["D1 proven", "D2 proven", "D3 failed", "D4 proven"] {
+        assert!(last.contains(line), "{line}: {last}");
+    }
+    // The part that broke D3 was not carrying it, so its report cannot say so: the check of the
+    // whole ask does.
+    let results = w.results();
+    assert!(
+        results[1].contains("D3 unchecked: no case of it ran below this order"),
+        "{results:#?}"
+    );
+    assert!(
+        last.contains("D3 failed: `cat lib/legacy.txt` printed `007`; the line must give `7`"),
+        "{last}"
+    );
+    assert_eq!(
+        fs::read_to_string(w.0.join("lib/legacy.txt")).unwrap(),
+        "007\n"
+    );
+}
+
+/// The ask of the two-part tests: a request id that keeps its zeroes, made on both sides, the
+/// reading of old messages kept, and the two sides together.
+const HALVES: &str = "Keep the zeroes of a request id.\n\n## Done when\n- D1: `cat src/id.txt` must give `007`\n- D2: `cat lib/read.txt` must give `007`\n- D3: `cat lib/legacy.txt` must give `7`\n- D4: `sh both.sh` must give `007`\n";
+
+/// A world with two parts under orc-o: `src/` (slime-s, its pin the fixture's) and `lib/`
+/// (slime-t), the old id on both sides, the legacy reading, and `both.sh`, which gives the id
+/// only when both sides agree.
+fn two_parts(name: &str) -> World {
+    let w = World::new(name);
+    w.doc(
+        "orc",
+        "o",
+        "# orc-o\n\n- **Race:** orc\n- **Reports to:** elf-e\n- **Domain:** src/, lib/\n",
+    );
+    w.doc(
+        "slime",
+        "t",
+        "# slime-t\n\n- **Race:** slime\n- **Reports to:** orc-o\n- **Territory:** lib/\n",
+    );
+    fs::write(w.0.join(".mikata/elf/e/plan.md"), "- [ ] orc-o: the id\n").unwrap();
+    for (path, text) in [
+        ("src/done.txt", "done\n"),
+        ("src/id.txt", "7\n"),
+        ("lib/read.txt", "7\n"),
+        ("lib/legacy.txt", "7\n"),
+        (
+            "both.sh",
+            "a=$(cat src/id.txt); b=$(cat lib/read.txt); [ \"$a\" = \"$b\" ] && echo \"$a\"\n",
+        ),
+    ] {
+        fs::write(w.0.join(path), text).unwrap();
+    }
+    w
+}
+
+/// One part, down the chain and back: the Elf orders orc-o for `line`, the Orc codes a check
+/// that only says the file is there and orders `slime`, which writes `007` to `path` and
+/// whatever `also` says, and every rank answers DONE.
+fn one_part(
+    id: &str,
+    (slime, path, line): (&str, &str, &str),
+    also: &[(&str, &str)],
+) -> Vec<Result<mikata_provider::Response, mikata_provider::Error>> {
+    let mut out = vec![
+        ScriptedModel::tool(
+            &format!("{id}-elf"),
+            "commission",
+            json!({"to": "orc-o", "ask": "the id", "lines": [line]}),
+        ),
+        ScriptedModel::tool(
+            &format!("{id}-pin"),
+            "verify",
+            json!({"to": slime, "command": format!("test -s {path}"), "line": line}),
+        ),
+        ScriptedModel::tool(
+            &format!("{id}-orc"),
+            "commission",
+            json!({"to": slime, "ask": "the id", "lines": [line]}),
+        ),
+        ScriptedModel::tool(
+            &format!("{id}-w"),
+            "write",
+            json!({"path": path, "content": "007\n"}),
+        ),
+    ];
+    for (n, (p, text)) in also.iter().enumerate() {
+        out.push(ScriptedModel::tool(
+            &format!("{id}-w{n}"),
+            "write",
+            json!({"path": p, "content": text}),
+        ));
+    }
+    out.extend([
+        ScriptedModel::text(&format!("@S DONE\n@W {path}\n@E")),
+        ScriptedModel::text("@S DONE\n@E"),
+        ScriptedModel::text("@S DONE\n@E"),
+    ]);
+    out
 }
