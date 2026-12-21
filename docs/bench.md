@@ -514,6 +514,20 @@ the failure, not the mode:
 | Thirty small projects, after the tool fixes | 30 of 30, $0.10 | 28 of 30, 7.5 min, $0.33 | — |
 | Five whole repositories, handed out by domain | 2.5 of 5 on average, 12 min, $0.75 (3.5 with 400 steps, about $1) | 3.3 of 5 on average (3, 4, 3), 17 to 40 min, $2.36 a run | — |
 | Five whole repositories, light-coding one body a project | 4.5 of 5 on average (5, 4), 19 min, $1.72 a run | — | — |
+| One change across two sides (the `pair` suite), qwen on Parasail, 8 runs a mode | 8 of 8, $0.26 | 8 of 8, $0.64; with `requirements` 8 of 8, $0.62 | 6 of 8, $0.65; with `retry_brief` 8 of 8, $0.46 |
+
+**The lab pilot, 21 December 2026.** The two lab units, each against its own mode with the unit
+off and against light-coding, on the bench's `pair` suite: one change across a Rust service and a
+TypeScript client (request IDs that keep their zeroes, milliseconds, an absent field told from a
+null) and a control of two unrelated fixes, each task twice, 40 sessions for $2.64. Every mode
+solved nearly everything, light-coding at two fifths of the chain's price. The chain made no false
+completion with the `requirements` unit off, so the unit had none to catch: its bar was missed, no
+difference either way. No collective member was sent the same order twice with `retry_brief` on, so
+the brief never fired: C1's 8 of 8 against C0's 6 of 8 is the runs', not the unit's, and its bar
+is not settled. One miss no unit could catch: an ID longer than 64 bits, which the ask allows in
+prose and no `Done when` line tests, refused by a service still parsing a number (once in C0). Both
+units stay off. A screen that can show them needs work where the chain and the collective fail and
+send members back.
 
 The bench's own reports name the modes `solo`, `hierarchy` and `collective`, the names they had
 when they ran. Why they lose, and what we are building next, is on
