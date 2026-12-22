@@ -39,6 +39,10 @@ pub const BYTES: usize = 700;
 /// The most of one thing said or measured a brief carries, in bytes.
 const EACH: usize = 160;
 
+/// The most of the earlier order, or of what changed since, that a brief's own words quote: short
+/// enough that they, and the body's half, leave room for what was measured.
+const QUOTED: usize = 80;
+
 /// How a brief begins when the earlier order was for the same job.
 pub const HEAD: &str = "\n\nYour last attempt at this job, in this ask";
 
@@ -165,7 +169,7 @@ impl Briefs {
         } else {
             format!(
                 "{LAST}, which may have been another job: \"{}\".",
-                last.job.ask
+                cut(&last.job.ask, QUOTED)
             )
         };
         let mut said = format!(
@@ -185,7 +189,11 @@ impl Briefs {
                     moved.join(", ")
                 ),
             };
-            let _ = write!(out, "\nMeasured by the harness then ({}):", shown(&changed));
+            let _ = write!(
+                out,
+                "\nMeasured by the harness then ({}):",
+                cut(&shown(&changed), QUOTED)
+            );
             // What holds now comes first: it is the reading that still counts.
             let again = match now() {
                 Some(f) if f.is_empty() => vec!["now, run again, your checks all hold".to_owned()],
@@ -203,7 +211,12 @@ impl Briefs {
         let said = cut(&said, BYTES / 2);
         let room = BYTES - said.len();
         for m in measured {
-            if out.len() + m.len() + "\n- \n…".len() > room {
+            let left = room.saturating_sub(out.len() + "\n- \n…".len());
+            if m.len() > left {
+                // The first of what does not fit is shortened, while enough is left to read.
+                if left >= QUOTED / 2 {
+                    let _ = write!(out, "\n- {}", cut(&m, left));
+                }
                 out.push_str("\n…");
                 break;
             }
@@ -529,5 +542,27 @@ numeric path stay separate?\n@E 99";
             brief.contains("- open question: é") && !brief.contains("\n@"),
             "{brief}"
         );
+    }
+
+    /// The longest a brief's own words can be (another job's order quoted, a long list of files
+    /// moved) with the longest of the body's: 763 bytes in the first live run.
+    #[test]
+    fn the_briefs_own_words_are_bounded_with_the_rest() {
+        let world = tempfile::tempdir().unwrap();
+        let briefs = Briefs::default();
+        let long = "a word ".repeat(60);
+        let mut first = job("slime-c", &[]);
+        first.ask = shown(&long);
+        let report = format!("@S FAIL {long}\n@? {long}\n@? {long}\n@E 1");
+        briefs.keep(first, &report, (true, false), &[], world.path());
+        for i in 0..30 {
+            std::fs::write(world.path().join(format!("a-long-file-name-{i}.txt")), "x").unwrap();
+        }
+        let failed = || Some(vec![format!("traits hold: `{long}` failed:\n{long}"); 3]);
+        let (brief, _) = briefs.brief(&job("slime-c", &[]), world.path(), failed);
+        let brief = brief.unwrap();
+        assert!(brief.len() <= BYTES, "{}: {brief}", brief.len());
+        assert!(brief.contains("- now, run again: "), "{brief}");
+        assert!(brief.contains("- open question: a word"), "{brief}");
     }
 }
