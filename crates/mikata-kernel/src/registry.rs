@@ -529,15 +529,20 @@ impl<C> Registry<C> {
             .collect();
         let old_entry = self.entries.remove(old).expect("checked above");
         let new_id = manifest.id.clone();
+        // A quarantined unit with the newcomer's id gives up its place, as in `load`.
+        let tombstone = self.entries.remove(&new_id);
         self.insert(unit, manifest, granted);
         let mut rows = Vec::new();
         if self.ready(&new_id)
             && let Err(why) = self.activate(&new_id, cx)
         {
-            // The new unit took nothing; the old one comes back as it was.
+            // The new unit took nothing; what it displaced comes back as it was.
             let failed = self.entries.remove(&new_id).expect("just inserted");
             self.entries.insert(old.to_owned(), old_entry);
             self.entries.extend(held);
+            if let Some(tombstone) = tombstone {
+                self.entries.insert(new_id, tombstone);
+            }
             self.resolve();
             rows.push(self.refused(&failed.manifest, &why));
             if self.ready(old)

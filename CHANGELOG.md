@@ -11,6 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+### Fixed
+
+- **A refused swap no longer drops a plugin from the list.** Swapping one plugin for another that
+  had already failed to start, and failed again, refused the swap and kept the first, as it should,
+  but the failed one vanished instead of staying listed as failed.
+
 ## [1.5.0] - 2026-12-22
 
 ### Added
