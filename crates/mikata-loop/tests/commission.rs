@@ -5312,3 +5312,34 @@ async fn a_slime_its_orc_sends_back_hears_its_last_attempt() {
         asked[5]
     );
 }
+
+/// The session ran out of steps and handed its ask to the Elf, whose DONE became the answer with
+/// no line judged (the second lab pilot, c7). A DONE from below is held to the ask's lines too:
+/// refused while one fails, with the report kept, and an answer once every case holds.
+#[tokio::test]
+async fn an_answer_handed_down_is_held_to_the_asks_lines_too() {
+    let w = two_parts("held-handoff");
+    let mut script: Vec<_> = (0..4).map(|_| ScriptedModel::text("Finished.")).collect();
+    script.extend((0..2).map(|_| ScriptedModel::text("@S DONE\n@E")));
+    let mut run = w.summoner_held(Arc::new(ScriptedModel::new(script)), true);
+    let ending = run.ask(HALVES, &mut |_| {}).await;
+    assert!(matches!(ending, Ending::Failed(_)), "{ending:?}");
+    let out_of_steps = || Ending::Checkpoint {
+        why: "steps: 200 taken".into(),
+        salvage: None,
+    };
+    let Ending::Checkpoint { why, salvage } = run.escalate(out_of_steps()).await else {
+        panic!("the Elf's word is not the answer while D1 fails");
+    };
+    assert!(
+        why.contains("D1 failed") && why.contains("D4 failed"),
+        "{why}"
+    );
+    assert!(!why.contains("D3"), "a line that holds is not named: {why}");
+    assert!(salvage.unwrap().contains("Escalated to elf-e"));
+    for path in ["src/id.txt", "lib/read.txt"] {
+        fs::write(w.0.join(path), "007\n").unwrap();
+    }
+    let ending = run.escalate(out_of_steps()).await;
+    assert!(matches!(ending, Ending::Answered(_)), "{ending:?}");
+}
