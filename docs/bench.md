@@ -515,6 +515,7 @@ the failure, not the mode:
 | Five whole repositories, handed out by domain | 2.5 of 5 on average, 12 min, $0.75 (3.5 with 400 steps, about $1) | 3.3 of 5 on average (3, 4, 3), 17 to 40 min, $2.36 a run | — |
 | Five whole repositories, light-coding one body a project | 4.5 of 5 on average (5, 4), 19 min, $1.72 a run | — | — |
 | One change across two sides (the `pair` suite), qwen on Parasail, 8 runs a mode | 8 of 8, $0.26 | 8 of 8, $0.64; with `requirements` 8 of 8, $0.62 | 6 of 8, $0.65; with `retry_brief` 8 of 8, $0.46 |
+| Two sqlglot fixes, their stated cases listed (`composite-cases`), qwen on Parasail | 0 of 2, $1.57 a run | 0 of 3, $5.96 a run; with `requirements` 0 of 3, $6.27; with `retry_brief` 0 of 2, $5.51 | 0 of 2, $4.22 a run; with the first `retry_brief` 0 of 1, $1.97 |
 
 **The lab pilot, 21 December 2026.** The two lab units, each against its own mode with the unit
 off and against light-coding, on the bench's `pair` suite: one change across a Rust service and a
@@ -528,6 +529,16 @@ is not settled. One miss no unit could catch: an ID longer than 64 bits, which t
 prose and no `Done when` line tests, refused by a service still parsing a number (once in C0). Both
 units stay off. A screen that can show them needs work where the chain and the collective fail and
 send members back.
+
+**The second lab pilot, 22 December 2026.** The same units on harder work: 13 sessions, $61, and no
+mode passed the hidden tests once. It stopped short of six sessions an arm, so no arm is told from
+another; what was counted inside the sessions is. `retry_brief`, rebuilt after its first build could
+not fire: of the bodies sent back with a brief, 5 of 17 then ended clean (29%); without one, 18 of
+65 (28%). Its bar was 55%. `requirements` refused no answer. The failure it is for was seen twice
+where it was off (an answer over a listed case that failed: once in the chain, once in the
+collective) and not in its three sessions. Most of the trouble was past its reach: of ten false
+completions, eight held every listed case and failed a hidden one. One answer, handed down to the
+Elf, skipped its check; that is fixed.
 
 The bench's own reports name the modes `solo`, `hierarchy` and `collective`, the names they had
 when they ran. Why they lose, and what we are building next, is on
