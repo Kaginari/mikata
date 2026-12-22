@@ -38,6 +38,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.chat-about {
+  flex: 1;
+  min-width: 0;
+}
+.chat-about p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 5px 0 0;
+  color: var(--mn-text-muted);
+  font-size: 12px;
+}
 .chat-model {
   font-weight: 500;
   color: var(--mn-text-muted);

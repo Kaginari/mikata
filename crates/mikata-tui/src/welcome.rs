@@ -1,6 +1,6 @@
 //! The welcome: the card the conversation opens on, above its first entry — one title line,
 //! **◆ Mikata** in the logo's gold into cyan, the version and the tagline; what Mikata does in
-//! four lines; the world, the model, the session, the memory and the verify line in capitals;
+//! four lines; the world, the session, the memory and the verify line in capitals;
 //! and the keys that matter first. No block letters: the sidebar's head shows the logo, and a
 //! line of text reads the same in every terminal and font.
 
@@ -99,7 +99,6 @@ pub fn card(m: &Model, w: usize) -> Lines {
         )
     };
     rows.push(field("world", &m.header.world));
-    rows.push(field("model", &m.header.model));
     if !m.session_id.is_empty() {
         rows.push(field("session", &m.session_id));
     }
@@ -306,7 +305,7 @@ mod tests {
             for chip in [" elf ", " orc ", " slime "] {
                 assert!(!text.contains(chip), "{w}: no race on the welcome: {chip}");
             }
-            for label in ["world", "model", "memory", "verify"] {
+            for label in ["world", "memory", "verify"] {
                 assert!(text.contains(&caps(label)), "{w}: {label}");
             }
             assert!(text.contains("ctrl+l chat only"));
@@ -381,7 +380,7 @@ mod tests {
             // The room the short transcript leaves is below it, above the input.
             let input = text
                 .lines()
-                .position(|l| l.contains("ask, or /help"))
+                .position(|l| l.contains("ask, or / for commands"))
                 .expect("the input");
             assert!(
                 input > row + 20,

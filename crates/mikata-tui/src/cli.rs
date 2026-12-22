@@ -47,14 +47,16 @@ Options:
                     opening — for a bench's law-off arm; the tools, the gates and the sandbox stay.
                     A command-line flag only: no configuration sets it. The run's journal and
                     --json's result line (`law`) say which it was
-  --profile <name>  with run, experimental: a named composition of units, the build's
-                    (`small-fix`: the plan off, for a strong body on small fixes) or one your
-                    global file names in [profiles.<name>]; --units goes over it
-  --units <list>    with run, experimental: the composition, as changes over the configured one,
+  --profile <name>  with run: a named composition of units. The build's: `planned` (the full
+                    plan), `prose` (the outputs a prose ask states, copied and checked), `tests`
+                    (the run_tests tool), `try` (the try_it tool), `small-fix` (the plan off, the
+                    default). Or one your global file names in [profiles.<name>]; --units goes
+                    over it
+  --units <list>    with run: the composition, as changes over the configured one,
                     split by commas: -<unit> switches a native unit off, +<unit> on, and
                     +plugin:<id> loads a plugin your global file names, as
                     \"-memory,-what_changed,+plugin:no-force-push\". A command-line flag only:
-                    no configuration sets it. Read and carried; the loop does not apply it yet
+                    no configuration sets it
   -h, --help        this help
   -V, --version     the version
 

@@ -192,9 +192,9 @@ fn an_edit_is_a_coloured_unified_diff_in_its_card() {
         scr.contains("● read  sqlglot/parser.py:4120-4180  read"),
         "{scr}"
     );
-    assert!(scr.contains("⎿ ok · 0ms · 61 lines"), "{scr}");
+    assert!(scr.contains("└ ok · 0ms · 61 lines"), "{scr}");
     assert!(scr.contains("● edit  sqlglot/parser.py  write"), "{scr}");
-    assert!(scr.contains("⎿ ok · 0ms · +1 −1"), "{scr}");
+    assert!(scr.contains("└ ok · 0ms · +1 −1"), "{scr}");
     // Folded, a card is its two rows; opened, the diff in its colours.
     assert!(!scr.contains("return this"), "{scr}");
     open_all(&mut m);
@@ -263,7 +263,7 @@ fn long_output_folds_and_an_error_is_in_the_alarm_colour() {
     let buf = draw(&mut m, 90, 30);
     let scr = screen(&buf);
     // Folded: the last line and the count it stands for; the refusal's own words in alarm.
-    assert!(scr.contains("⎿ ok · 0ms · line 10 · +9 lines"), "{scr}");
+    assert!(scr.contains("└ ok · 0ms · line 10 · +9 lines"), "{scr}");
     assert!(!scr.contains("line 4"), "{scr}");
     let (x, y) = find(&buf, "refused: destructive").unwrap();
     assert_eq!(buf[(x, y)].fg, rgb(m.theme.p.alarm));
@@ -284,7 +284,7 @@ fn a_running_call_spins_then_checks() {
     );
     let scr = screen(&draw(&mut m, 80, 20));
     assert!(
-        scr.contains("⣾ grep") && scr.contains("⎿ running…"),
+        scr.contains("⣾ grep") && scr.contains("└ running…"),
         "{scr}"
     );
     assert!(m.next_tick().is_some(), "work running ticks the spinner");
@@ -302,7 +302,7 @@ fn a_running_call_spins_then_checks() {
     );
     let scr = screen(&draw(&mut m, 80, 20));
     assert!(
-        scr.contains("● grep  collate") && scr.contains("⎿ ok"),
+        scr.contains("● grep  collate") && scr.contains("└ ok"),
         "{scr}"
     );
     assert!(!scr.contains("⣽ grep"), "{scr}");
@@ -640,7 +640,7 @@ fn a_frame_for_the_eye() {
     );
     let scr = screen(&draw(&mut m, 72, 18));
     println!("{scr}");
-    assert!(scr.contains("✓ end gate · pass  · 1 changed"), "{scr}");
+    assert!(scr.contains("✓ Landed    1 file"), "{scr}");
 }
 
 fn wait_armed() {
@@ -1142,4 +1142,93 @@ fn f2_steps_through_light_advanced_and_focus() {
     m.input.insert("/view zen");
     key(&mut m, KeyCode::Enter);
     assert_eq!(m.view, View::Focus);
+}
+
+/// A slash opens the list of commands over the input; the arrows choose, tab completes, esc puts
+/// the line away without touching the running turn.
+#[test]
+fn a_slash_opens_the_commands() {
+    let mut m = model(Variant::Dark);
+    key(&mut m, KeyCode::Char('/'));
+    let scr = screen(&draw(&mut m, 110, 40));
+    assert!(scr.contains("› /wrong"), "{scr}");
+    assert!(scr.contains("/send") && scr.contains("steer the running turn"));
+    assert!(scr.contains("1 of 15"), "{scr}");
+
+    key(&mut m, KeyCode::Up);
+    assert!(
+        screen(&draw(&mut m, 110, 40)).contains("› /quit"),
+        "it wraps"
+    );
+    // What is typed next narrows the list from its first.
+    for c in "th".chars() {
+        key(&mut m, KeyCode::Char(c));
+    }
+    let scr = screen(&draw(&mut m, 110, 40));
+    assert!(
+        scr.contains("› /theme") && !scr.contains("› /wrong"),
+        "{scr}"
+    );
+    key(&mut m, KeyCode::Tab);
+    assert_eq!(m.input.text(), "/theme ");
+    assert!(!screen(&draw(&mut m, 110, 40)).contains("↑↓ choose"));
+
+    // A command called back from the history does not hold the arrows.
+    for line in ["first ask", "/clear"] {
+        m.input.set(line);
+        key(&mut m, KeyCode::Enter);
+    }
+    key(&mut m, KeyCode::Up);
+    assert_eq!(m.input.text(), "/clear");
+    key(&mut m, KeyCode::Up);
+    assert_eq!(m.input.text(), "first ask");
+
+    // Esc is the list's while it is open, the turn's after.
+    m.input.set("/");
+    m.outstanding = 1;
+    assert!(key(&mut m, KeyCode::Esc).is_empty(), "no interrupt");
+    assert_eq!(m.input.text(), "");
+    assert!(
+        !key(&mut m, KeyCode::Esc).is_empty(),
+        "now it stops the turn"
+    );
+}
+
+/// A pass no check ran on wears the colour of attention, never the landing's; and a session with
+/// no sandbox does not say so in green.
+#[test]
+fn what_was_not_checked_is_never_green() {
+    use mikata_tui::transcript::{Came, Entry, Tag};
+    let mut m = model(Variant::Dark);
+    let landed = |unchecked| Entry::Verdict {
+        verdict: "PASS".into(),
+        changed: 1,
+        failures: Vec::new(),
+        unverified: Vec::new(),
+        unchecked,
+        verified_by: Vec::new(),
+        came: Came::default(),
+    };
+    let at = |m: &mut Model, word: &str| {
+        let b = draw(m, 110, 60);
+        let scr = screen(&b);
+        let (y, line) = scr
+            .lines()
+            .enumerate()
+            .find(|(_, l)| l.contains(word))
+            .unwrap_or_else(|| panic!("{word:?} in\n{scr}"));
+        let x = line[..line.find(word).unwrap()].chars().count();
+        let cell = &b[(u16::try_from(x).unwrap(), u16::try_from(y).unwrap())];
+        (cell.fg, cell.bg)
+    };
+    m.transcript.push(landed(false));
+    assert_eq!(at(&mut m, "Landed").1, m.theme.success.color());
+    m.transcript.push(landed(true));
+    assert_eq!(at(&mut m, "Landed, unchecked").1, m.theme.p.gold.color());
+    let red = m.theme.alarm().fg.unwrap();
+    for (said, alarmed) in [("none for this session", true), ("landlock holds", false)] {
+        let mut m = model(Variant::Dark);
+        m.fact(Tag::Sandbox, said, "");
+        assert_eq!(at(&mut m, Tag::Sandbox.word()).0 == red, alarmed, "{said}");
+    }
 }

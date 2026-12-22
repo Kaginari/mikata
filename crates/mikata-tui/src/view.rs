@@ -422,7 +422,8 @@ fn body(m: &Model, area: Rect, buf: &mut Buffer) {
     let theme = &m.theme;
     let w = usize::from(area.width);
     // While an approval waits it floats over the view; the input takes no keys then.
-    let input = input_box(m, w);
+    let mut input = crate::commands::view(m, w);
+    input.extend(input_box(m, w));
     let strip = crate::activity::strip(m, w);
     let queued: Lines = m
         .transcript
@@ -657,7 +658,7 @@ fn input_box(m: &Model, w: usize) -> Lines {
         let hint = if m.busy() {
             "a line now waits its turn"
         } else {
-            "ask, or /help"
+            "ask, or / for commands"
         };
         if let Some(first) = lines.first_mut() {
             first.spans.push(Span::styled(

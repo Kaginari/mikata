@@ -150,6 +150,19 @@ impl Group {
 /// The tools a group gathers: they look, and change nothing.
 pub const EXPLORE: [&str; 4] = ["read", "index", "grep", "glob"];
 
+/// What a turn came to when its answer was judged: a landing's receipt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Came {
+    /// The lines its file tools added, by the calls that went through.
+    pub added: usize,
+    /// The lines they removed.
+    pub removed: usize,
+    /// Its tool calls.
+    pub calls: usize,
+    /// The time since the ask.
+    pub took: Duration,
+}
+
 /// One thing in the transcript.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Entry {
@@ -184,6 +197,12 @@ pub enum Entry {
         failures: Vec<String>,
         /// The checks that gave no result.
         unverified: Vec<String>,
+        /// It passed with no verify command run.
+        unchecked: bool,
+        /// Whose checks ran and held.
+        verified_by: Vec<String>,
+        /// What the turn came to.
+        came: Came,
     },
     /// A turn that ended other than by answering.
     Ending(String),
@@ -311,6 +330,8 @@ pub struct Transcript {
     focus: Option<usize>,
     /// The clock: time the model's ticks have counted.
     pub clock: Duration,
+    /// The clock as the turn in progress began.
+    began: Duration,
     /// The model step in progress.
     step: Step,
     /// Live thoughts open hidden: the human hid the last one they toggled.
@@ -545,6 +566,7 @@ impl Transcript {
         }
         match event {
             Event::TurnStarted { text } => {
+                self.began = self.clock;
                 // The ask as the body was given it holds the human's line, with what the
                 // harness says before it (what it recalled) and after it (a `Done when` list a
                 // reader wrote, and how a list is held).
@@ -608,15 +630,16 @@ impl Transcript {
                 verified_by,
                 ..
             } => {
+                let came = self.came();
                 self.push(Entry::Verdict {
                     verdict: verdict.clone(),
                     changed: changed.len(),
                     failures: failures.clone(),
                     unverified: unverified.clone(),
+                    unchecked: *unchecked,
+                    verified_by: verified_by.clone(),
+                    came,
                 });
-                if let Some(note) = checked_by(*unchecked, verified_by) {
-                    self.push(Entry::Note(note));
-                }
             }
             Event::TurnEnded { ending } => self.end_turn(ending),
             Event::Held { held } => self.held = *held,
@@ -629,6 +652,41 @@ impl Transcript {
                 off.join(", ")
             ))),
         }
+    }
+
+    /// What the turn has come to so far, from its ask on.
+    fn came(&self) -> Came {
+        let mut came = Came {
+            took: self.clock.saturating_sub(self.began),
+            ..Came::default()
+        };
+        let turn = self
+            .entries
+            .iter()
+            .rev()
+            .take_while(|e| !matches!(e, Entry::User(_)));
+        for e in turn {
+            let calls = match e {
+                Entry::Tool(call) => std::slice::from_ref(call),
+                Entry::Group(group) => &group.calls,
+                _ => continue,
+            };
+            came.calls += calls.len();
+            for call in calls
+                .iter()
+                .filter(|c| c.outcome.as_ref().is_some_and(|o| !o.is_error))
+            {
+                match crate::diff::of(&call.name, &call.input) {
+                    Some(crate::diff::Change::Diff { added, removed, .. }) => {
+                        came.added += added;
+                        came.removed += removed;
+                    }
+                    Some(crate::diff::Change::NewFile { lines, .. }) => came.added += lines,
+                    None => {}
+                }
+            }
+        }
+        came
     }
 
     /// A piece of streaming text: a finished paragraph, outside any open fence, becomes an
@@ -1037,12 +1095,38 @@ pub fn checked_by(unchecked: bool, verified_by: &[String]) -> Option<String> {
     })
 }
 
+/// What a pass proved, and no more: whose check held, that none ran, or that nothing changed to
+/// check.
+#[must_use]
+pub fn proof(changed: usize, unchecked: bool, verified_by: &[String]) -> String {
+    checked_by(unchecked, verified_by).unwrap_or_else(|| {
+        match (verified_by.is_empty(), changed) {
+            (true, 0) => "no file changed, so there was nothing to verify",
+            (true, _) => "the end gate passed: no test was deleted or skipped",
+            (false, _) => {
+                "the end gate passed: your verify line ran green, no test was deleted or skipped"
+            }
+        }
+        .to_owned()
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn delta(t: &mut Transcript, s: &str) {
         t.fold(&Event::TextDelta { text: s.into() }, None);
+    }
+
+    #[test]
+    fn a_pass_says_what_it_proved_and_no_more() {
+        let by = |s: &str| vec![s.to_owned()];
+        assert!(proof(1, false, &by("the human's pin")).contains("your verify line ran green"));
+        assert!(proof(1, false, &by("orc-o's pin")).contains("orc-o's pin only"));
+        assert!(proof(1, true, &[]).contains("checked by nothing"));
+        assert!(proof(0, false, &[]).contains("nothing to verify"));
+        assert!(!proof(1, false, &[]).contains("verify line"));
     }
 
     #[test]

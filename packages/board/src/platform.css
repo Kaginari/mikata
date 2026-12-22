@@ -444,7 +444,7 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 9px 11px;
+  padding: 6px 11px;
   border: 1px solid transparent;
   border-radius: 10px;
   color: var(--mn-text-muted);
@@ -494,7 +494,8 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
 /* sessions, one by one */
 .pf-list {
   display: grid;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -507,7 +508,7 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 6px 10px;
   border: 1px solid transparent;
   border-radius: 10px;
   color: var(--mn-text-muted);
@@ -657,7 +658,7 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 4px;
+  padding: 5px 4px;
   font-size: 14px;
 }
 .pf-status li + li {
@@ -706,6 +707,16 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
   min-height: 0;
   overflow-y: auto;
   border-radius: var(--pf-radius);
+}
+/* a past run fills the panel, its lines kept off the panel's edge */
+.pg-chat .chat-head {
+  padding: 16px 20px 12px;
+}
+.pg-chat .chat-foot {
+  padding: 8px 20px 16px;
+}
+.pg-chat .v-row {
+  padding-inline: 20px;
 }
 .pf-main:focus-visible {
   outline-offset: -2px;
@@ -767,11 +778,24 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
   font: 800 22px / 1.2 var(--mn-font-ui);
   letter-spacing: -0.01em;
 }
+/* the session's title keeps one line: the work under it has the room */
+.ss-head h1 {
+  flex-wrap: nowrap;
+  font-size: 18px;
+}
+.ss-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ss-head .ss-badge {
+  flex: none;
+}
 .ss-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0 0;
+  gap: 6px;
+  margin: 9px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -779,9 +803,13 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  max-width: 260px;
+  padding: 2px 9px;
+  overflow: hidden;
   border: 1px solid var(--mn-line);
   border-radius: 999px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   background: var(--mn-panel-raised);
   color: var(--mn-text-muted);
   font: 12px var(--mn-font-mono);
@@ -1024,6 +1052,20 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
   mask: radial-gradient(circle, transparent 58%, var(--mn-bg) 60%);
   -webkit-mask: radial-gradient(circle, transparent 58%, var(--mn-bg) 60%);
   animation: pf-turn 3.2s linear infinite;
+}
+
+/* scrolled up: the way back to the end, over the conversation's last lines */
+.ss-latest {
+  position: relative;
+  z-index: 1;
+  height: 0;
+}
+.ss-latest .ss-configure {
+  position: absolute;
+  right: 24px;
+  bottom: 12px;
+  box-shadow: var(--mn-shadow);
+  cursor: pointer;
 }
 
 /* the composer: its frame turns, lit, while it has focus */
@@ -1369,7 +1411,7 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
   font-size: 13px;
 }
 
-/* numbers on tiles, lit from beneath */
+/* numbers on tiles */
 .ss-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
@@ -1387,24 +1429,9 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
     transform 300ms var(--pf-spring),
     border-color var(--mn-fast) var(--mn-ease);
 }
-.ss-tiles > div::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: var(--mn-gradient-full);
-  transform: scaleX(0.25);
-  transform-origin: left;
-  transition: transform 500ms var(--mn-ease);
-}
 .ss-tiles > div:hover {
   border-color: color-mix(in srgb, var(--mn-hot) 50%, var(--mn-line));
   transform: translateY(-3px);
-}
-.ss-tiles > div:hover::after {
-  transform: scaleX(1);
 }
 .ss-tiles dt {
   display: flex;
@@ -1491,6 +1518,18 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
   box-shadow: 0 0 28px -6px var(--mn-hot);
   animation: pf-pop 600ms var(--pf-spring) backwards;
 }
+/* a page written before the frame: the frame's own edges are its margins */
+.pg > .page {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.pg-head h1 small {
+  color: var(--mn-text-muted);
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0;
+}
 .pg-sub {
   margin: 4px 0 0;
   color: var(--mn-text-muted);
@@ -1528,75 +1567,173 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.pg-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
+/* the runs: a strip of bars over the list, a line a run. A colour is always beside its word. */
+.run-board {
+  margin-bottom: 8px;
+  padding: 16px 18px 12px;
+  border: 1px solid var(--mn-line);
+  border-radius: 14px;
+  background: var(--mn-panel-raised);
+}
+.run-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 40px;
+  margin: 0 0 14px;
+}
+.run-totals dt {
+  color: var(--mn-text-muted);
+  font-size: 13px;
+}
+.run-totals dd {
+  margin: 2px 0 0;
+  font: 700 26px / 1.1 var(--mn-font-ui);
+  letter-spacing: -0.02em;
+}
+.run-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 76px;
+  border-bottom: 1px solid var(--mn-line-strong);
+}
+.run-strip a {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  max-width: 22px;
+  height: 100%;
+}
+.run-strip i {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--mx-c);
+  transform-origin: bottom;
+  transition: opacity var(--mn-fast) var(--mn-ease);
+}
+.run-strip:has([data-lit]) a:not([data-lit]) i {
+  opacity: 0.35;
+}
+.run-under {
+  min-height: 30px;
+  padding-top: 8px;
+  color: var(--mn-text-muted);
+  font-size: 13px;
+}
+.run-under p,
+.run-under ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.pg-grid > li {
-  animation: pf-rise 480ms var(--mn-ease) backwards;
-  animation-delay: calc(var(--i, 0) * 40ms);
+.run-under p {
+  flex-wrap: nowrap;
 }
-.pg-run {
-  position: relative;
-  display: grid;
-  gap: 6px;
-  height: 100%;
-  padding: 14px 16px;
-  border: 1px solid var(--mn-line);
-  border-radius: 14px;
-  background: var(--mn-panel-raised);
-  color: var(--mn-text);
-  text-decoration: none;
+.run-under p > span:last-child {
   overflow: hidden;
-  transition:
-    transform 320ms var(--pf-spring),
-    border-color var(--mn-fast) var(--mn-ease),
-    box-shadow 320ms var(--mn-ease);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.pg-run::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: var(--mn-gradient-full);
-  opacity: 0.4;
-  transition: opacity var(--mn-fast) var(--mn-ease);
-}
-.pg-run[data-state="live"]::before {
-  background: var(--mn-gradient-bio);
-  opacity: 1;
-}
-.pg-run:hover {
-  border-color: color-mix(in srgb, var(--mn-hot) 55%, var(--mn-line));
-  box-shadow: 0 14px 34px -14px var(--mn-hot);
-  transform: translateY(-4px);
-}
-.pg-run:hover::before {
-  opacity: 1;
-}
-.pg-run b {
-  display: -webkit-box;
-  overflow: hidden;
-  font-weight: 700;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-.pg-run small {
-  color: var(--mn-text-muted);
-  font: 12px var(--mn-font-mono);
-}
-.pg-runstate {
+.run-under li:not(.run-scale) {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  color: var(--mn-text);
+  font-variant-numeric: tabular-nums;
+}
+.run-scale {
+  margin-left: auto;
+}
+[data-outcome="past"] {
+  --mx-c: var(--mn-text-faint);
+}
+.run-end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  color: var(--mn-text);
+  font-weight: 600;
+  font-size: 13px;
+}
+.run-end .mn-icon {
+  color: var(--mx-c);
+}
+.run-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--mn-line);
+  border-radius: 14px;
+  list-style: none;
+}
+.run-list > li + li {
+  border-top: 1px solid var(--mn-line);
+}
+.run-live {
+  margin-bottom: 14px;
+  border-color: var(--mn-success-border);
+}
+.pg-run {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  color: var(--mn-text);
+  text-decoration: none;
+  transition: background var(--mn-fast) var(--mn-ease);
+}
+.pg-run:hover,
+.pg-run[data-lit] {
+  background: var(--mn-surface-hover);
+}
+.pg-run:focus-visible {
+  outline-offset: -3px;
+}
+.run-what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.run-what > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.run-what b {
+  font-weight: 600;
+  font-size: 14px;
+}
+.run-what small {
   color: var(--mn-text-muted);
-  font: 700 11px var(--mn-font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 12px;
+}
+.run-facts {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--mn-text-muted);
+  font: 12px var(--mn-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.run-facts > span,
+.run-facts > time {
+  min-width: 46px;
+  text-align: right;
+}
+.run-diff i {
+  font-style: normal;
+}
+.run-diff [data-status="ok"] {
+  color: var(--mn-success-text);
+}
+.run-diff [data-status="alarm"] {
+  color: var(--mn-error);
 }
 
 /* the Harness Builder, inside the frame: its own rail and bar are the platform's */
@@ -1636,14 +1773,13 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
 .bapp-legend li::before {
   content: "";
   width: 22px;
-  height: 0;
-  border-top: 2px solid var(--mn-edge-native);
-}
-.bapp-legend li[data-kind="plugin"]::before {
-  border-top-color: var(--mn-edge-plugin);
+  height: 2px;
+  background: linear-gradient(90deg, var(--mn-hot), var(--mn-amber));
 }
 .bapp-legend li[data-kind="off"]::before {
+  height: 0;
   border-top: 2px dashed var(--mn-edge-disabled);
+  background: none;
 }
 .bapp-tabs > b {
   display: inline-flex;
@@ -1672,7 +1808,14 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
   grid-template-columns: minmax(0, 1fr);
 }
 .ss-none .ss-empty {
-  margin: 10vh auto;
+  margin: 8vh auto 5vh;
+}
+.ss-none .ss-main {
+  overflow-y: auto;
+}
+.ss-recent {
+  width: min(860px, 100% - 48px);
+  margin: 0 auto 32px;
 }
 .ss-none .pf-primary {
   margin-top: 8px;
@@ -1953,8 +2096,13 @@ a.pf-mini {
     grid-template-columns: minmax(0, 1fr);
     height: auto;
   }
+  /* the conversation keeps its own window, its composer in reach; the Live run is under it */
   .ss-main {
-    min-height: 70vh;
+    height: calc(100dvh - var(--pf-top-h) - 2 * var(--pf-gap));
+  }
+  .ss-none .ss-main {
+    height: auto;
+    min-height: 100%;
   }
   .ss-live {
     overflow: visible;
@@ -2037,8 +2185,38 @@ a.pf-mini {
       visibility 0s 380ms;
   }
   .ss-head {
-    flex-wrap: wrap;
-    padding: 14px;
+    padding: 12px 14px;
+  }
+  /* the button's word stays its name, for a screen reader, only out of sight */
+  .ss-head .ss-configure {
+    padding: 8px;
+    font-size: 0;
+    gap: 0;
+  }
+  .ss-head .ss-configure .mn-icon {
+    font-size: 16px;
+  }
+  /* one line of chips, scrolled with a finger */
+  .pg-run {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+  .run-what {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .run-facts {
+    gap: 8px;
+  }
+  .run-facts > span,
+  .run-facts > time {
+    min-width: 0;
+  }
+  .run-scale {
+    margin-left: 0;
+  }
+  .run-totals {
+    gap: 8px 28px;
   }
   .ss-convo {
     padding: 14px;
@@ -2052,6 +2230,65 @@ a.pf-mini {
   .pg {
     padding: 16px 14px;
   }
+}
+
+/* ── a landing, seen as it happens: played once, never again for the same answer ─────────────── */
+
+.ss[data-fresh] .bapp-steps li[data-state="done"] .bapp-stepdot {
+  animation: pf-pop 460ms var(--pf-spring) backwards;
+}
+.ss[data-fresh] .bapp-steps li[data-state="done"]::after {
+  transform-origin: left;
+  animation: pf-draw 340ms var(--mn-ease) backwards;
+}
+.ss[data-fresh] .bapp-steps li:nth-child(1)::after {
+  animation-delay: 120ms;
+}
+.ss[data-fresh] .bapp-steps li:nth-child(2) .bapp-stepdot {
+  animation-delay: 220ms;
+}
+.ss[data-fresh] .bapp-steps li:nth-child(2)::after {
+  animation-delay: 340ms;
+}
+.ss[data-fresh] .bapp-steps li:nth-child(3) .bapp-stepdot {
+  animation-delay: 460ms;
+}
+.ss[data-fresh] .bapp-steps li:nth-child(3)::after {
+  animation-delay: 580ms;
+}
+.ss[data-fresh] .bapp-steps li:nth-child(4) .bapp-stepdot {
+  position: relative;
+  animation-delay: 720ms;
+}
+.ss[data-fresh] .bapp-steps li:nth-child(4)[data-state="done"] .bapp-stepdot::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--mn-success-fill);
+  border-radius: 50%;
+  opacity: 0;
+  animation: pf-land 900ms var(--mn-ease) 860ms;
+}
+.ss[data-fresh] .mapp-turn:last-of-type .mapp-landed {
+  animation: pf-rise 460ms var(--mn-ease) backwards;
+}
+.ss[data-fresh] .mapp-turn:last-of-type .mapp-receipt > div {
+  animation: pf-rise 380ms var(--mn-ease) backwards;
+}
+.ss[data-fresh] .mapp-receipt > div:nth-child(1) {
+  animation-delay: 260ms;
+}
+.ss[data-fresh] .mapp-receipt > div:nth-child(2) {
+  animation-delay: 340ms;
+}
+.ss[data-fresh] .mapp-receipt > div:nth-child(3) {
+  animation-delay: 420ms;
+}
+.ss[data-fresh] .mapp-receipt > div:nth-child(4) {
+  animation-delay: 500ms;
+}
+.ss[data-fresh] .mapp-receipt > div:nth-child(5) {
+  animation-delay: 580ms;
 }
 
 /* ── motion ──────────────────────────────────────────────────────────────────────────────────── */
@@ -2109,6 +2346,20 @@ a.pf-mini {
   from {
     opacity: 0;
     transform: scale(0.6);
+  }
+}
+@keyframes pf-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pf-land {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.1);
   }
 }
 @keyframes pf-ping {
@@ -2191,6 +2442,13 @@ a.pf-mini {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ss[data-fresh] .bapp-steps li .bapp-stepdot,
+  .ss[data-fresh] .bapp-steps li .bapp-stepdot::before,
+  .ss[data-fresh] .bapp-steps li::after,
+  .ss[data-fresh] .mapp-turn .mapp-landed,
+  .ss[data-fresh] .mapp-turn .mapp-receipt > div {
+    animation: none;
+  }
   .ss-model > span::before {
     animation: none;
   }
@@ -2224,7 +2482,6 @@ a.pf-mini {
   .pf-needs,
   .pg-icon,
   .su,
-  .pg-grid > li,
   .bapp-embedded .bapp-panel {
     animation: none;
   }
@@ -2243,10 +2500,10 @@ a.pf-mini {
   .pf-rail,
   .ss-configure .mn-icon,
   .ss-tiles > div,
-  .ss-tiles > div::after,
   .ss-meter i,
   .ss-stop,
   .pg-run,
+  .run-strip i,
   .pg-links a,
   .su-list li,
   .su .bapp-switch,
@@ -2307,7 +2564,6 @@ a.pf-mini {
     .pf-page,
     .pf-card,
     .pf-list > li,
-    .pg-grid > li,
     .bapp-embedded .bapp-panel,
     .ss-chips li,
     .ss-convo > .mapp-turn

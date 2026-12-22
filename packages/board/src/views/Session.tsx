@@ -10,6 +10,7 @@
 
 import type { BoardWorld } from '@mikata/protocol';
 import {
+  ArrowDown,
   Bot,
   Check,
   ChevronDown,
@@ -44,7 +45,9 @@ import {
   type CSSProperties,
   memo,
   type ReactNode,
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -56,11 +59,15 @@ import { GUARDS, type Opened, openedWith, useComposition } from '../data/compose
 import { type Desk, useDesk } from '../data/desk.ts';
 import { changeOf } from '../data/diff.ts';
 import { useHarness } from '../data/harness.ts';
+import { byRun, useInsights } from '../data/insights.ts';
 import { type Live, useLive } from '../data/live.ts';
+import { counted, kept, spoken } from '../data/words.ts';
+import { format } from '../router.ts';
 import { Markdown } from '../safe/Markdown.tsx';
 import { Safe } from '../safe/Safe.tsx';
 import { Approval } from '../ui/Approval.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { RunRow } from '../ui/RunRow.tsx';
 import { type SessionPane, SessionSwitch, useAnnouncements } from './Chat.tsx';
 import { logLines, Steps, stages, stamp } from './run.tsx';
 import { SessionUnits } from './SessionUnits.tsx';
@@ -89,6 +96,9 @@ export type Step =
       changed: readonly string[];
       unverified: readonly string[];
       failures: readonly string[];
+      verifiedBy: readonly string[];
+      /** When it came (ms), if seen live. */
+      at?: number | undefined;
     }
   | { kind: 'ending'; key: string; text: string };
 
@@ -115,48 +125,6 @@ const commandOf = (c: Call): string => {
   const i = c.input as Record<string, unknown> | null;
   return typeof i?.command === 'string' ? i.command : '';
 };
-
-/** A memory note's id: `n` then hex and digits in dashed parts — never a word a human reads. */
-const NOTE_ID = /^n[0-9a-f]{6,}-[0-9a-f-]{8,}[,.;]?$/;
-
-/** A warning's trailing list of note ids, counted: `… changed: 13 notes`. */
-export function counted(text: string): string {
-  const words = text.split(/\s+/);
-  const first = words.findIndex((w) => NOTE_ID.test(w));
-  if (first < 0) return text;
-  const rest = words.slice(first).filter((w) => w !== '');
-  if (rest.length < 2 || !rest.every((w) => NOTE_ID.test(w))) return text;
-  return `${words.slice(0, first).join(' ').replace(/:$/, '')}: ${rest.length} notes`;
-}
-
-/** The memory's account of a turn, `[memory: 1 claim(s) of summoner's kept, …]`, said plainly. */
-export function kept(text: string): string | undefined {
-  const m =
-    /^\[memory: (\d+) claim\(s\) of .+?'s kept, (\d+) grounded by checked, (\d+) by corroborated(.*)\]$/s.exec(
-      text,
-    );
-  if (!m) return undefined;
-  const [, n = '0', checked = '0', seconded = '0', why = ''] = m;
-  const parts = [`memory kept ${n} note${n === '1' ? '' : 's'}`];
-  if (checked !== '0') parts.push(`${checked} checked`);
-  if (seconded !== '0') parts.push(`${seconded} seconded`);
-  const unchecked = [...why.matchAll(/; (\d+) not checked/g)].reduce((s, x) => s + Number(x[1]), 0);
-  if (unchecked > 0) parts.push(`${unchecked} not checked`);
-  const count = (re: RegExp) => [...why.matchAll(re)].reduce((s, x) => s + Number(x[1]), 0);
-  // Held for a later check, and grounded later: a claim on a test its own session wrote.
-  const held = count(/; (\d+) held for a later check/g);
-  if (held > 0) parts.push(`${held} held`);
-  const later = count(/; (\d+) earlier grounded/g);
-  if (later > 0) parts.push(`${later} grounded later`);
-  return parts.join(' · ');
-}
-
-/** The body's answer as the human reads it: its `@U` lines are the harness's. */
-export function spoken(text: string): string {
-  const lines = text.split('\n').filter((l) => !l.trimStart().startsWith('@U '));
-  while (lines.length > 0 && /^\s*(---)?\s*$/.test(lines[lines.length - 1] ?? '')) lines.pop();
-  return lines.join('\n');
-}
 
 /** The rows the timeline draws at first, and how many more each "Show earlier" adds. */
 export const WINDOW = 200;
@@ -282,6 +250,8 @@ export function turns(view: ChatView | undefined, verify: readonly string[]): Tu
           changed: e.changed,
           failures: e.failures,
           unverified: e.unverified,
+          verifiedBy: e.verifiedBy ?? [],
+          at: e.at,
         });
         break;
       case 'ending':
@@ -291,6 +261,47 @@ export function turns(view: ChatView | undefined, verify: readonly string[]): Tu
         break;
     }
   }
+  return out;
+}
+
+/** The human's own verify line, as the gate names whose check held. */
+const PINNED = "the human's pin";
+
+/** What a pass proved, and no more: whose check held, or that nothing changed to check. */
+export function proof(changed: number, by: readonly string[]): [word: string, why: string] {
+  const word = changed > 0 ? 'Landed' : 'Answered';
+  if (by.includes(PINNED))
+    return [word, 'Your verify line ran green, and no test was deleted or skipped.'];
+  if (by.length > 0) return [word, `Verified by ${by.join(', ')}, not by a line you pinned.`];
+  return changed > 0
+    ? [word, 'The end gate passed, and no test was deleted or skipped.']
+    : [word, 'No file changed, so there was nothing to verify.'];
+}
+
+/** What a landed turn came to, as its receipt says it: only what this view holds. */
+export function receipt(t: Turn, verify: readonly string[]): [string, string][] {
+  const v = [...t.steps].reverse().find((s) => s.kind === 'verdict');
+  if (v?.kind !== 'verdict' || !v.ok || v.unchecked) return [];
+  let added = 0;
+  let removed = 0;
+  let calls = 0;
+  for (const s of t.steps) {
+    if (s.kind === 'look') calls += s.calls.length;
+    else if ('call' in s) calls += 1;
+    if (s.kind !== 'edit' || s.mark !== 'ok') continue;
+    const c = changeOf(s.call.name, s.call.input);
+    added += c?.kind === 'diff' ? c.added : (c?.lines ?? 0);
+    removed += c?.kind === 'diff' ? c.removed : 0;
+  }
+  const n = v.changed.length;
+  const out: [string, string][] = [];
+  if (n > 0) out.push(['Changed', `${n} ${n === 1 ? 'file' : 'files'}`]);
+  const lines = [added > 0 && `+${added}`, removed > 0 && `−${removed}`].filter(Boolean);
+  if (lines.length > 0) out.push(['Lines', lines.join(' ')]);
+  if (t.began !== undefined && v.at !== undefined) out.push(['Time', mmss(v.at - t.began)]);
+  if (calls > 0) out.push(['Steps', String(calls)]);
+  const line = v.verifiedBy.includes(PINNED) ? verify[0] : undefined;
+  if (line) out.push(['Verified by', verify.length > 1 ? `${line} +${verify.length - 1}` : line]);
   return out;
 }
 
@@ -371,11 +382,14 @@ function StepBody({
   s,
   desk,
   landed,
+  facts,
   onRepair,
 }: {
   s: Step;
   desk: Desk;
   landed: boolean;
+  /** A landing's receipt, by its label. */
+  facts?: readonly [string, string][] | undefined;
   /** On the refusal the human can answer now: asks the body to repair what it names. */
   onRepair?: ((failures: readonly string[]) => void) | undefined;
 }) {
@@ -535,7 +549,7 @@ function StepBody({
           <Safe text={s.text} lines />
         </li>
       );
-    case 'verdict':
+    case 'verdict': {
       if (!s.ok) {
         // The end gate refused the answer: the one place a failure wears the full red.
         const count = (n: number, status: string) =>
@@ -589,17 +603,30 @@ function StepBody({
             <p>Landed without verification. No verify command ran.</p>
           </li>
         );
+      const [word, why] = proof(s.changed.length, s.verifiedBy);
       return (
         <li className="mapp-landed" data-ok={s.ok}>
           <Icon icon={Check} className="mapp-landed-icon" />
-          <p>
-            <b>Landed:</b>{' '}
-            <Safe
-              text={`the end gate passed — your verify line ran green and no test was deleted or skipped${s.changed.length > 0 ? ` · ${s.changed.length} changed` : ''}.`}
-            />
-          </p>
+          <div>
+            <p>
+              <b>{word}</b> <Safe text={why} />
+            </p>
+            {facts && facts.length > 0 && (
+              <dl className="mapp-receipt">
+                {facts.map(([name, value]) => (
+                  <div key={name}>
+                    <dt>{name}</dt>
+                    <dd>
+                      <Safe text={value} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
         </li>
       );
+    }
     case 'ending':
       return (
         <li className="mapp-note" data-status="alarm">
@@ -615,7 +642,11 @@ function StepBody({
 const StepView = memo(
   StepBody,
   (a, b) =>
-    a.desk === b.desk && a.landed === b.landed && a.onRepair === b.onRepair && sameStep(a.s, b.s),
+    a.desk === b.desk &&
+    a.landed === b.landed &&
+    a.onRepair === b.onRepair &&
+    String(a.facts) === String(b.facts) &&
+    sameStep(a.s, b.s),
 );
 
 // ── the screen ──────────────────────────────────────────────────────────────────────────────────
@@ -857,7 +888,6 @@ function Screen({
   starting,
   why,
   planOn,
-  number,
   opened,
 }: {
   w: BoardWorld;
@@ -867,7 +897,6 @@ function Screen({
   starting: boolean;
   why: string | undefined;
   planOn: boolean;
-  number: number;
   /** What this tab opened the session with, and the guards that were switched off for it. */
   opened?: { with: Opened; guardsOff: string[] } | undefined;
 }) {
@@ -890,12 +919,39 @@ function Screen({
   const doneNow = useMemo(() => currentList(last, desk), [last, desk]);
   const [limit, setLimit] = useState(WINDOW);
   const { shown, hidden } = useMemo(() => windowed(all, limit), [all, limit]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: follows the transcript as it grows
-  useEffect(() => {
-    if (pane !== 'Conversation') return;
+  // The conversation follows its end until the reader scrolls up, and again once they are back. The
+  // end is where the rows really end: they are drawn as they come near, taller than first taken.
+  const follow = useRef(true);
+  const [away, setAway] = useState(false);
+  const asked = all.length;
+  const toEnd = useCallback(() => {
+    follow.current = true;
+    setAway(false);
     const el = convo.current;
-    if (el) el.scrollTo?.({ top: el.scrollHeight, behavior: 'smooth' });
-  }, [v?.entries.length, v?.streaming, pane]);
+    if (el) el.scrollTop = el.scrollHeight;
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new ask, or the pane opened again
+  useLayoutEffect(toEnd, [asked, pane]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: follows the transcript as it grows
+  useLayoutEffect(() => {
+    const el = convo.current;
+    if (!el || pane !== 'Conversation') return;
+    const pin = () => {
+      if (follow.current) el.scrollTop = el.scrollHeight;
+    };
+    pin();
+    if (typeof ResizeObserver === 'undefined') return;
+    const sizes = new ResizeObserver(pin);
+    for (const row of el.children) sizes.observe(row);
+    return () => sizes.disconnect();
+  }, [v?.entries.length, v?.streaming, pane, limit]);
+  const onScroll = () => {
+    const el = convo.current;
+    if (!el) return;
+    const end = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    follow.current = end;
+    setAway(!end);
+  };
 
   const busy = v?.busy ?? false;
   const steps = (v?.entries ?? []).reduce(
@@ -907,14 +963,20 @@ function Screen({
     .reverse()
     .flatMap((e: Entry) => (e.kind === 'tool' ? [e.call] : e.kind === 'group' ? e.calls : []))
     .find((c) => c.began !== undefined);
+  // The ask ends with the gate's word, not with the last call before it.
+  const judged = last?.steps.findLast((s) => s.kind === 'verdict')?.at;
+  const ended =
+    judged ?? (lastEnd?.began === undefined ? undefined : lastEnd.began + (lastEnd.took ?? 0));
   const wall =
     v?.since !== undefined
       ? now - v.since
-      : lastBegan !== undefined && lastEnd?.began !== undefined
-        ? lastEnd.began + (lastEnd.took ?? 0) - lastBegan
+      : lastBegan !== undefined && ended !== undefined
+        ? ended - lastBegan
         : 0;
   const u = v?.usage;
-  const cost = u?.seen ? `$${u.usd.toFixed(3)}${u.unpriced ? '+' : ''}` : '$0.000';
+  // What was spent and not priced is said, never shown as nothing.
+  const priced = `$${(u?.usd ?? 0).toFixed(3)}`;
+  const cost = !u?.unpriced ? priced : u.usd > 0 ? `${priced}+` : 'unpriced';
   const ctx = u && u.stressLine > 0 ? u.occupancy / u.stressLine : undefined;
   const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
   const sandboxOn = hello ? !hello.sandbox.startsWith('none') : undefined;
@@ -971,6 +1033,15 @@ function Screen({
     else onAsk(text);
   };
 
+  // A landing seen as it happens is played once; one already there when the page opened is not.
+  const wasBusy = useRef(false);
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    if (wasBusy.current && !busy && ph.phase === 'verified') setFresh(true);
+    if (busy) setFresh(false);
+    wasBusy.current = busy;
+  }, [busy, ph.phase]);
+
   const evidence: Step[] = [];
   if (last && pane === 'Review') {
     if (verdict) evidence.push(verdict);
@@ -979,15 +1050,14 @@ function Screen({
     evidence.push(...last.steps.filter((s) => s.kind === 'edit' || s.kind === 'changes'));
   }
   return (
-    <div className="mapp ss" data-state={state}>
+    <div className="mapp ss" data-state={state} data-fresh={fresh || undefined}>
       <section className="ss-main" aria-label="Agent session">
         <header className="ss-head">
           <div className="ss-titles">
-            <p className="ss-eyebrow">
-              Agent session <span>/ {String(number).padStart(2, '0')}</span>
-            </p>
             <h1>
-              <Safe text={heading.length > 90 ? `${heading.slice(0, 88)}…` : heading} />
+              <span className="ss-title">
+                <Safe text={heading} />
+              </span>
               <span className="ss-badge" data-state={state}>
                 {state === 'Running' && <i className="ss-pulse" aria-hidden="true" />}
                 {state.toUpperCase()}
@@ -1107,7 +1177,12 @@ function Screen({
             </ol>
           </section>
         ) : (
-          <section className="ss-convo" aria-label="The conversation" ref={convo}>
+          <section
+            className="ss-convo"
+            aria-label="The conversation"
+            ref={convo}
+            onScroll={onScroll}
+          >
             {all.length === 0 && (
               <div className="ss-empty">
                 <span className="ss-orb" aria-hidden="true">
@@ -1161,6 +1236,7 @@ function Screen({
                           s={s}
                           desk={desk}
                           landed={t.key === last?.key && landed}
+                          facts={s.kind === 'verdict' ? receipt(t, desk.verify) : undefined}
                           onRepair={t.key === last?.key && s.key === repairAt ? repair : undefined}
                         />
                       ))}
@@ -1182,6 +1258,13 @@ function Screen({
               </p>
             )}
           </section>
+        )}
+        {away && pane === 'Conversation' && (
+          <div className="ss-latest">
+            <button type="button" className="ss-configure" onClick={toEnd}>
+              <Icon icon={ArrowDown} /> Latest
+            </button>
+          </div>
         )}
         {v && v.queued.length > 0 && (
           <ul className="ss-queued" aria-label="Queued">
@@ -1332,7 +1415,6 @@ export function SessionView({
       ? (harness.data.units.find((u) => u.id === 'plan')?.on ?? false)
       : true);
   const id = session ?? chats.live[0]?.id;
-  const at = chats.live.findIndex((c) => c.id === id);
   // What this tab opened the session with: a guard switched off for it is said in the alarm's tone.
   const opened = useMemo(() => {
     const with_ = id ? openedWith(id) : undefined;
@@ -1343,9 +1425,8 @@ export function SessionView({
       .map((t) => t.slice(1));
     return { with: with_, guardsOff };
   }, [id]);
-  const number = at < 0 ? chats.live.length + 1 : chats.live.length - at;
 
-  if (!id) return <NoSession w={w} />;
+  if (!id) return <NoSession w={w} chats={chats} />;
   return (
     <WithLive key={id} session={id}>
       {(live) => (
@@ -1357,7 +1438,6 @@ export function SessionView({
           starting={false}
           why={live.closed}
           planOn={planOn}
-          number={number}
           opened={opened}
         />
       )}
@@ -1367,7 +1447,12 @@ export function SessionView({
 
 /** A workspace with no session running: a session is started in the Harness Builder, where its
  * profile and units are chosen. */
-function NoSession({ w }: { w: BoardWorld }) {
+function NoSession({ w, chats }: { w: BoardWorld; chats: Chats }) {
+  const load = useInsights(w.id, 'all');
+  const sums = useMemo(
+    () => byRun(load.state === 'ready' ? load.data.asks : [], w.id),
+    [load, w.id],
+  );
   return (
     <div className="mapp ss ss-none">
       <section className="ss-main" aria-label="Agent session">
@@ -1382,7 +1467,25 @@ function NoSession({ w }: { w: BoardWorld }) {
             A session starts from the Harness Builder, where its profile and units are chosen; with
             the approval unit on, every act outside the workspace asks you first.
           </p>
+          <a
+            className="pf-primary"
+            href={format({ name: 'section', world: w.id, section: 'builder' })}
+          >
+            <Icon icon={Layers} /> Open the Harness Builder
+          </a>
         </div>
+        {chats.runs.length > 0 && (
+          <section className="ss-recent" aria-label="Latest runs">
+            <h2 className="pg-section">Latest runs</h2>
+            <ul className="run-list">
+              {chats.runs.slice(0, 5).map((r) => (
+                <li key={r.id}>
+                  <RunRow w={w} r={r} sum={sums.get(r.id)} now={Date.now()} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </section>
     </div>
   );
@@ -1415,6 +1518,8 @@ export function phaseOf(v: ChatView | undefined, asks = 0): { phase: Phase; word
     if (verdict?.kind === 'verdict') {
       if (!refused && verdict.unchecked)
         return { phase: 'unchecked', word: 'no verify command ran' };
+      if (!refused && verdict.changed.length === 0 && !verdict.verifiedBy?.length)
+        return { phase: 'idle', word: 'answered' };
       return refused
         ? { phase: 'blocked', word: 'the end gate blocked the answer' }
         : { phase: 'verified', word: 'verified' };

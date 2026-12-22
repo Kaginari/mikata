@@ -197,6 +197,44 @@ export function summarize(asks: readonly InsightAsk[]): Summary {
   };
 }
 
+/** What a whole run did: its asks' sums, and how its last ask that did more than answer ended. */
+export interface RunSum {
+  outcome: Outcome;
+  asks: number;
+  secs: number;
+  usd: number | undefined;
+  added: number;
+  removed: number;
+  model: string | null;
+}
+
+/** Each run of `world` by its id. The same run id in two workspaces is two runs. */
+export function byRun(asks: readonly InsightAsk[], world: string): Map<string, RunSum> {
+  const m = new Map<string, InsightAsk[]>();
+  for (const a of asks) if (a.world === world) m.set(a.run, [...(m.get(a.run) ?? []), a]);
+  return new Map(
+    [...m].map(([run, xs]): [string, RunSum] => {
+      const latest = (of: InsightAsk[]) => of.reduce((x, y) => (y.n > x.n ? y : x));
+      const last = latest(xs);
+      // A question asked after a landing undoes nothing: the run still landed.
+      const acts = xs.filter((a) => a.outcome !== 'answered');
+      const s = summarize(xs);
+      return [
+        run,
+        {
+          outcome: (acts.length > 0 ? latest(acts) : last).outcome,
+          asks: xs.length,
+          secs: xs.reduce((t, a) => t + secs(a), 0),
+          usd: s.usd,
+          added: s.added,
+          removed: s.removed,
+          model: last.model,
+        },
+      ];
+    }),
+  );
+}
+
 /** How many asks ended each way, in [`OUTCOMES`] order, the empty ones left out. */
 export function ends(asks: readonly InsightAsk[]): [Outcome, number][] {
   return OUTCOMES.map((o): [Outcome, number] => [

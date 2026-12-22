@@ -132,6 +132,8 @@ export type Entry =
       changed: string[];
       failures: string[];
       unverified: string[];
+      /** Whose checks ran and held: `the human's pin`, a `Done when` list's lines. */
+      verifiedBy?: string[] | undefined;
       /** When it arrived, if seen live: a toast says it then. */
       at?: number | undefined;
     }
@@ -471,6 +473,7 @@ export class Chat {
           changed: event.changed,
           failures: event.failures,
           unverified: event.unverified,
+          verifiedBy: event.verifiedBy,
           at: now,
         });
         return;

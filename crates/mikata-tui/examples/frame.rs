@@ -193,7 +193,7 @@ fn main() {
             failures: vec![],
             unverified: vec![],
             unchecked: false,
-            verified_by: vec!["cargo test".into()],
+            verified_by: vec!["the human's pin".into()],
         },
     );
     ev(

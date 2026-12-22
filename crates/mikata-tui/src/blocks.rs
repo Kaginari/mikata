@@ -18,7 +18,7 @@ use crate::kit::slab::{Slab, Surface};
 use crate::kit::text::{Align, Lines, clip, fit, prefixed, wrap_text};
 use crate::safe::{clean, one_line};
 use crate::theme::{Rgb, Scheme, Theme};
-use crate::transcript::{Call, EXPLORE, Entry, Group, Tag, Thought};
+use crate::transcript::{Call, Came, EXPLORE, Entry, Group, Tag, Thought};
 
 /// What a block is drawn with.
 #[derive(Debug, Clone, Copy)]
@@ -100,23 +100,7 @@ pub fn render(entry: &Entry, prev: Option<&Entry>, joins: bool, ctx: &Ctx<'_>) -
             return out_none();
         }
         Entry::Thought(thought) => out.extend(thought_lines(thought, w, ctx)),
-        Entry::Verdict {
-            verdict,
-            changed,
-            failures,
-            unverified,
-        } => {
-            // The gate's word is the turn's result: a banner in its colour, as wide as the
-            // answer above it.
-            let hue = match verdict.as_str() {
-                "PASS" => t.success,
-                "NOT_VERIFIED" => t.p.gold,
-                _ => t.p.alarm,
-            };
-            let lines = verdict_lines(verdict, *changed, failures, unverified, Slab::inner(w), t);
-            let slab = Slab::new(Surface::card(t, Some(hue), TINT * 2.5));
-            out.extend(slab.render(lines, w));
-        }
+        Entry::Verdict { .. } => out.extend(verdict_banner(entry, w, t)),
         Entry::Note(text) => out.extend(note(
             "· ",
             text,
@@ -349,6 +333,99 @@ pub fn elapsed(d: Duration) -> String {
     }
 }
 
+/// The gate's word, the turn's result: a banner in its colour, as wide as the answer above it.
+fn verdict_banner(entry: &Entry, w: usize, t: &Theme) -> Lines {
+    let Entry::Verdict {
+        verdict,
+        changed,
+        failures,
+        unverified,
+        unchecked,
+        verified_by,
+        came,
+    } = entry
+    else {
+        return Lines::new();
+    };
+    let inner = Slab::inner(w);
+    let (hue, lines) = if verdict == "PASS" {
+        let hue = if *unchecked { t.p.gold } else { t.success };
+        let proof = crate::transcript::proof(*changed, *unchecked, verified_by);
+        (
+            hue,
+            landed_lines(*changed, came, *unchecked, &proof, inner, t),
+        )
+    } else {
+        let hue = if verdict == "NOT_VERIFIED" {
+            t.p.gold
+        } else {
+            t.p.alarm
+        };
+        let lines = verdict_lines(verdict, *changed, failures, unverified, inner, t);
+        (hue, lines)
+    };
+    Slab::new(Surface::card(t, Some(hue), TINT * 2.5)).render(lines, w)
+}
+
+/// A landing's receipt: what it came to, and under it what the end gate proved — or that no check
+/// ran, in the colour of attention, never as a landing that was verified.
+fn landed_lines(
+    changed: usize,
+    came: &Came,
+    unchecked: bool,
+    proof: &str,
+    w: usize,
+    t: &Theme,
+) -> Lines {
+    let (mark, word, hue) = if unchecked {
+        ("◌", "Landed, unchecked", t.p.gold)
+    } else if changed == 0 {
+        ("✓", "Answered", t.success)
+    } else {
+        ("✓", "Landed", t.success)
+    };
+    let chip = Style::new()
+        .fg(t.p.bg.color())
+        .bg(hue.color())
+        .add_modifier(Modifier::BOLD);
+    let bold = t.text().add_modifier(Modifier::BOLD);
+    let mut row = vec![Span::styled(format!(" {mark} {word} "), chip)];
+    let mut fact = |spans: Vec<Span<'static>>| {
+        row.push(Span::raw("   "));
+        row.extend(spans);
+    };
+    if changed > 0 {
+        let files = if changed == 1 { "file" } else { "files" };
+        fact(vec![Span::styled(format!("{changed} {files}"), bold)]);
+    }
+    if came.added > 0 {
+        let plus = format!("+{}", came.added);
+        fact(vec![Span::styled(
+            plus,
+            t.ok().add_modifier(Modifier::BOLD),
+        )]);
+    }
+    if came.removed > 0 {
+        let minus = format!("−{}", came.removed);
+        fact(vec![Span::styled(
+            minus,
+            t.alarm().add_modifier(Modifier::BOLD),
+        )]);
+    }
+    let s = came.took.as_secs();
+    fact(vec![Span::styled(
+        format!("{}:{:02}", s / 60, s % 60),
+        bold,
+    )]);
+    if came.calls > 0 {
+        let calls = if came.calls == 1 { "call" } else { "calls" };
+        fact(vec![Span::styled(format!("{} {calls}", came.calls), bold)]);
+    }
+    let mut lines = crate::kit::text::wrap(&row, w);
+    lines.extend(crate::kit::text::wrap_text(proof, w, t.muted()));
+    lines
+}
+
 /// Keep the first reason on the banner when it fits, otherwise give it a row of its own.
 fn verdict_lines(
     verdict: &str,
@@ -361,7 +438,6 @@ fn verdict_lines(
     use crate::kit::text::{cells, line_cells, wrap};
 
     let (mark, word, hue) = match verdict {
-        "PASS" => ("✓", "pass", t.success),
         "NOT_VERIFIED" => ("◌", "not verified", t.p.gold),
         _ => ("✗", "fail", t.p.alarm),
     };
@@ -557,10 +633,10 @@ fn head_row(call: &Call, hue: Rgb, ctx: &Ctx<'_>) -> Line<'static> {
     Line::from(spans)
 }
 
-/// A call's status row: `⎿ running…`, then `⎿ ok · 1.2s · …`, `⎿ failed · 800ms`.
+/// A call's status row: `└ running…`, then `└ ok · 1.2s · …`, `└ failed · 800ms`.
 fn status_row(call: &Call, change: Option<&Change>, ctx: &Ctx<'_>) -> Line<'static> {
     let t = &ctx.theme;
-    let elbow = Span::styled("  ⎿ ", t.muted());
+    let elbow = Span::styled("  └ ", t.muted());
     let Some(o) = &call.outcome else {
         let word = if call.stopped {
             "stopped"
@@ -737,7 +813,7 @@ fn group_card(g: &Group, w: usize, ctx: &Ctx<'_>) -> Lines {
         Span::raw("  "),
         Span::styled("read", Style::new().fg(hue.color())),
     ])];
-    let elbow = Span::styled("  ⎿ ", t.muted());
+    let elbow = Span::styled("  └ ", t.muted());
     if let Some(now) = g.calls.iter().rev().find(|c| c.running()) {
         let what = if now.input.is_null() {
             partial_summary(&now.json)
@@ -836,6 +912,8 @@ fn fact_lines(tag: Tag, head: &str, rest: &str, alarm: bool, w: usize, t: &Theme
         t.gold()
     } else {
         match tag {
+            // No sandbox is no comfort: a command then runs as the human.
+            Tag::Sandbox if head.starts_with("none") => t.alarm(),
             Tag::Sandbox => t.ok(),
             Tag::Resume | Tag::Warn | Tag::Config => t.gold(),
             Tag::Images => t.muted(),
@@ -1185,6 +1263,9 @@ mod tests {
             changed: 1,
             failures: vec![],
             unverified: vec!["missing verifier for 味方".into()],
+            unchecked: false,
+            verified_by: Vec::new(),
+            came: Came::default(),
         };
         let lines = super::render(&entry, None, false, &ctx);
         assert!(lines.iter().all(|l| l.width() <= ctx.width));

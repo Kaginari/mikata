@@ -127,7 +127,7 @@ for (const theme of ['dark', 'light', 'studio'] as const) {
       const talk = conversation(page);
       await expect(talk.locator('.mapp-ask').first()).toContainText('fix the collate parse');
       await expect(talk).toContainText('edited sqlglot/parser.py');
-      await expect(talk.locator('.mapp-landed')).toContainText('Landed:');
+      await expect(talk.locator('.mapp-landed')).toContainText('Landed');
       await expect(talk.locator('.mapp-working')).toContainText('working…');
       const run = page.getByRole('complementary', { name: 'Live run' });
       // The Live run follows the ask now running: the earlier ask's edit is in the timeline only.

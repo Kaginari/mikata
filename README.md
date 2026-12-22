@@ -107,15 +107,16 @@ it wrong does not land. Outside the app: `mikatad memory wrong "<what still fail
 
 ### The terminal app
 
-<img src="docs/img/tui/dashboard-dark.png" width="820" alt="Mikata in the dark Slate theme and Light view with a completed parser change, the gate verdict, checks, files and budgets">
+<img src="docs/img/tui/dashboard-dark.png" width="820" alt="The terminal app after a landing: the conversation with its receipt, beside the run, the checks, the files changed and the budgets">
 
 **Slate** is the default terminal theme. Lavender marks your prompts, blue marks Mikata’s
 replies, and mint marks successful checks. Use `/theme neon` to bring back the original colors
 or `/theme slate` to switch back. For a [light background](docs/img/tui/dashboard-light.png),
 start with `mikata --theme slate-light`.
 
-Start with the **end gate** to see what passed, failed or could not be verified. In a narrow
-terminal, the first reason gets its own row when it won’t fit beside the counts. Use **Alt+↑/↓**
+Type **`/`** to see every command, narrowed as you type. An answer that changed your code ends in a
+**receipt**: the files and lines changed, the time, the work it took, and what was proved. A refused
+one says what failed or could not be verified. Use **Alt+↑/↓**
 to select a tool card and **Ctrl+T** to inspect its output or diff.
 
 **F2** cycles through three views. **Light**, the default, puts the conversation beside
@@ -126,7 +127,7 @@ for long hours.
 
 ### The web board
 
-<img src="docs/img/board/sessions-dark.png" width="820" alt="Review of the latest ask with the gate verdict and recorded pytest output beside the live run">
+<img src="docs/img/board/sessions-dark.png" width="820" alt="The web board after a landing: the conversation with its receipt, beside the live run">
 
 `mikata --web`, or `mikatad board --open`, opens the board on your machine. It shows every
 project you work in and their sessions. Start a session from the **Harness Builder**, where you
@@ -137,7 +138,8 @@ and amber colors. Your browser remembers the palette independently of the termin
 
 Open **Review** to check the latest ask. Expand **Recorded output** for longer commands.
 **Changes** shows edits and any before-and-after output. **Conversation** returns to the full
-timeline. The same three views work in read-only past runs.
+timeline. The same three views work in read-only past runs. **Runs** shows how the last 60 ended,
+and why one failed.
 
 An **Unchecked** result means changes landed without a verification command. A **Not verified**
 verdict means a check gave no result and the gate blocked the answer.

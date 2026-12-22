@@ -5,12 +5,15 @@
  * each entry; the page says both.
  */
 import type { BoardWorld, JournalEntry } from '@mikata/protocol';
+import { ScrollText } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { type JournalQuery, useJournal } from '../data/bodies.ts';
 import { Markdown } from '../safe/Markdown.tsx';
 import { Safe } from '../safe/Safe.tsx';
+import { shown } from '../safe/shown.ts';
 import { Empty } from '../ui/Empty.tsx';
 import { Mark } from '../ui/Mark.tsx';
+import { PageHead } from '../ui/PageHead.tsx';
 import { Pager } from './Memory.tsx';
 import { Source } from './Source.tsx';
 import './bodies.css';
@@ -18,18 +21,54 @@ import { shownBody } from '../data/names';
 
 const anchor = (n: number) => `journal-entry-${n}`;
 
+/** The end gate's verdict an entry's title says (`gate: PASS`), in words; none for any other. */
+export function gateWord(title: string): [string, 'ok' | 'alarm' | 'gold'] | undefined {
+  const m = /^gate: (PASS|FAIL|NOT_VERIFIED)\b(?:, (.+))?$/.exec(title);
+  if (!m) return undefined;
+  const more = m[2] ? `, ${m[2]}` : '';
+  if (m[1] === 'PASS') return [`Passed the end gate${more}`, 'ok'];
+  if (m[1] === 'FAIL') return [`Refused by the end gate${more}`, 'alarm'];
+  return [`Not verified${more}`, 'gold'];
+}
+
+const GLYPH = { ok: '✓', alarm: '✕', gold: '⚠' } as const;
+
+function Title({ text }: { text: string }) {
+  const gate = gateWord(text);
+  return gate ? (
+    <Mark tone={gate[1]} glyph={GLYPH[gate[1]]}>
+      <Safe text={gate[0]} />
+    </Mark>
+  ) : (
+    <Safe text={text} />
+  );
+}
+
+/** When an entry was written, in the reader's own time; what it says when that is no time. */
+function when(at: string): string {
+  const t = new Date(at);
+  if (Number.isNaN(t.getTime())) return at;
+  return t.toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
 function Entry({ e }: { e: JournalEntry }) {
   return (
     <article className="panel journal-entry" id={anchor(e.n)} tabIndex={-1}>
       <header className="journal-head">
         <h2 className="journal-title">
-          <Safe text={e.title} />
+          <Title text={e.title} />
         </h2>
         <p className="panel-note">
           {e.at && (
-            <span className="mono">
-              <Safe text={e.at} />
-            </span>
+            <time dateTime={e.at} title={shown(e.at)}>
+              <Safe text={when(e.at)} />
+            </time>
           )}
           {e.body && (
             <>
@@ -77,14 +116,12 @@ export function JournalView({ w }: { w: BoardWorld }) {
   }, [j, jump]);
   return (
     <div className="page page-wide">
-      <header className="page-head">
-        <h1 className="page-title">
-          Journal
-          <span className="page-crumb">
-            <Safe text={w.name} />
-          </span>
-        </h1>
-      </header>
+      <PageHead
+        icon={ScrollText}
+        place={w.name}
+        title="Journal"
+        sub="Every answer the end gate judged, newest first, as log.md keeps it."
+      />
       <form
         className="filters journal-search"
         aria-label="search the journal"
@@ -163,10 +200,10 @@ export function JournalView({ w }: { w: BoardWorld }) {
                     <button type="button" className="link-button" onClick={() => go(t.n)}>
                       {t.at && (
                         <span className="mono journal-toc-at">
-                          <Safe text={t.at.slice(0, 10)} />
+                          <Safe text={when(t.at)} />
                         </span>
                       )}{' '}
-                      <Safe text={t.title} />
+                      <Title text={t.title} />
                     </button>
                   </li>
                 ))}

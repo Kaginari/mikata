@@ -11,9 +11,11 @@ import type { Live } from '../data/live.ts';
 import { shownBody } from '../data/names';
 import { format } from '../router.ts';
 import { Safe } from '../safe/Safe.tsx';
+import { ago } from '../time.ts';
 import { announce } from '../ui/Announcer.tsx';
 import { Empty } from '../ui/Empty.tsx';
 import { Mark } from '../ui/Mark.tsx';
+import { EndMark, endOf } from '../ui/RunRow.tsx';
 import { EntryView, opensAnswer, Streaming, useOpen } from '../ui/Transcript.tsx';
 import { Virtual } from '../ui/Virtual.tsx';
 
@@ -171,6 +173,10 @@ export function PastChat({
   useEffect(() => () => onSide(undefined), [onSide]);
   const listed = chats.runs.find((r) => r.id === run);
   const state = load.state === 'ready' ? load.data.state : listed?.state;
+  const end = listed ? endOf(listed, undefined) : state === 'stopped' ? 'stopped' : 'past';
+  // A change the end gate passed is a landing: the run's own ending only says it answered.
+  const verdict = view?.entries.findLast((e) => e.kind === 'verdict');
+  const passed = verdict?.verdict === 'PASS' && verdict.changed.length > 0;
   const liveChat = chats.live.find((s) => s.run === run);
   const resume = async () => {
     setStarting(true);
@@ -188,23 +194,24 @@ export function PastChat({
   return (
     <div className="page page-chat">
       <header className="chat-head">
-        <h1 className="chat-title">
-          <span className="mono">
-            <Safe text={run} />
-          </span>
-        </h1>
-        <Mark
-          tone={state === 'stopped' ? 'gold' : state === 'live' ? 'holo' : 'muted'}
-          glyph={state === 'live' ? '●' : '○'}
-        >
-          {state === 'live'
-            ? 'live elsewhere'
-            : state === 'stopped'
-              ? `stopped · ${listed?.why ?? ''}`.replace(/ · $/, '')
-              : state === 'ended'
-                ? `ended · ${listed?.why ?? ''}`.replace(/ · $/, '')
-                : 'past'}
-        </Mark>
+        <div className="chat-about">
+          <h1 className="chat-title">
+            <Safe text={listed?.ask.split('\n')[0] || run} />
+          </h1>
+          <p>
+            {state === 'live' ? (
+              <Mark tone="holo" glyph="●">
+                live elsewhere
+              </Mark>
+            ) : (
+              <EndMark end={end === 'answered' && passed ? 'landed' : end} />
+            )}
+            {listed && <time dateTime={listed.when}>{ago(listed.when, Date.now())}</time>}
+            <span className="mono">
+              <Safe text={run} />
+            </span>
+          </p>
+        </div>
         {liveChat ? (
           <a
             className="button"

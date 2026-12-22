@@ -1,7 +1,7 @@
 /* Metrics: every ask, read from the journals. Tokens only; each outcome its state colour with
  * its mark and its word beside it, never colour alone; series in the chart order (--mn-chart-*). */
 
-.mx-pg {
+:root {
   --mx-landed: var(--mn-state-verified);
   --mx-blocked: var(--mn-state-blocked);
   --mx-answered: var(--mn-state-paused);
@@ -10,7 +10,7 @@
   --mx-open: var(--mn-state-running);
 }
 /* On the pearl page the running green is a mark, not a word: its glyph (○) reads in the text green */
-:root[data-theme="light"] .mx-pg {
+:root[data-theme="light"] {
   --mx-open: var(--mn-success-text);
 }
 

@@ -205,34 +205,54 @@
 
 /* the landing: what lives, in lime */
 .mapp-landed {
+  /* over the rail */
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 22px;
-  margin: 18px 0 8px -48px;
-  padding: 14px 22px;
-  border: 1.5px solid var(--mn-success-fill);
+  gap: 18px;
+  margin: 18px 0 14px -48px;
+  padding: 16px 20px;
+  border: 1px solid var(--mn-success-border);
   border-radius: 12px;
-  background:
-    repeating-linear-gradient(
-      135deg,
-      transparent 0 12px,
-      color-mix(in srgb, var(--mn-success-fill) 22%, transparent) 12px 14px
-    )
-    right / 18% 100% no-repeat,
-    color-mix(in srgb, var(--mn-success-fill) 8%, var(--mn-panel));
-  box-shadow: 0 0 22px color-mix(in srgb, var(--mn-success-fill) 30%, transparent);
-  font-size: 15px;
+  background: var(--mn-success-bg);
   list-style: none;
 }
 .mapp .mapp-landed-icon {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   flex: none;
+  align-self: flex-start;
   color: var(--mn-success-fill);
   stroke-width: 3;
 }
+.mapp-landed p {
+  margin: 0;
+  color: var(--mn-text-muted);
+  font: 14px / 1.4 var(--mn-font-ui);
+}
 .mapp-landed b {
+  display: block;
   color: var(--mn-success-text);
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+/* what the landing came to: its numbers in one row, the line that proved it last */
+.mapp-receipt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 12px 0 0;
+}
+.mapp-receipt dt {
+  color: var(--mn-text-muted);
+  font: 12px var(--mn-font-ui);
+}
+.mapp-receipt dd {
+  margin: 2px 0 0;
+  color: var(--mn-text);
+  font: 600 14px var(--mn-font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 /* the end gate's refusal: the one failure that wears the full red, its edge the failure gradient
  * and its glow; a failed call stays a mark on its own line */

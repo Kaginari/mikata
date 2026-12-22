@@ -11,8 +11,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+### Added
+
+- **Type `/` in the terminal and the commands appear**, narrowed as you type: ↑↓ choose, Tab
+  completes, Enter runs, Esc closes. `/help` is now one command a line.
+- **A landing shows its receipt**, on the board and in the terminal: the files and lines changed,
+  the time, the work it took, and what was proved.
+- **The board's Runs page shows how runs really ended**: the last 60 as bars (height the time,
+  colour the outcome), then every run by day with its reason, lines, time and cost.
+- **The try toolbox** (`--profile try`, off by default): a `try_it` tool that runs a piece of
+  Python or JavaScript at the project's root, so its imports resolve as in the project's tests,
+  and says what a module does export when an import fails; the prompt names the import the
+  tests use. On our bench (Claude Haiku 5.5, mathjs) scratch snippets failing on their import fell
+  from 0.40 a run to 0.10, passes level, at 77% of the dollars.
+- **The tests toolbox** (`--profile tests`, off by default): a `run_tests` tool that runs a file,
+  a test or every test the way the project does (Python, JavaScript, Go) and gives back the counts
+  and the first failures, from a recipe kept in `.mikata/tests.json`: discovered from the
+  project's files or learned from the first command that ran its tests; edit it and yours is used.
+
 ### Changed
 
+- **The board gives the conversation more room**: a one-line session header, a composer that stays
+  in reach on a phone, and a start page that lists the latest runs. The Journal, Memory and past
+  runs share the board's look.
 - **A memory note can be proven by a test, even one its own session wrote.** A claim was grounded
   only when its check was a verify line, word for word. A verify line that runs a whole suite
   names no test, and a model proves its claim with a test it just wrote: on our bench, 22 notes of
@@ -22,6 +43,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   that file unchanged grounds it (`grounded later`).
 
 ### Fixed
+
+- **A pass says only what it proved.** The board said "your verify line ran green" for every pass,
+  and the terminal drew an unchecked one in green. Now a pass by a `Done when` list names the list,
+  one with no check is amber, and an ask that changed no file is *Answered*, not *Landed*, in the
+  metrics too: the landed share no longer counts questions.
+- **The Runs page no longer calls a failed run "ended"**, nor counts it among those that ended well.
+- **No sandbox is no longer drawn in green** in the terminal's opening lines.
+- **The board's conversation opens at its end** and stays where you scroll it.
+- **A cost with no known price reads "unpriced"** on the board's live run, never `$0.000+`.
+- **The live cost shows what the provider charged** when Mikata has no price for the model, as the
+  Runs page already did. Through OpenRouter it read "unpriced" for the whole run.
+- **The Integrations page is readable again.** Its tables had lost their styles and wrapped a
+  syllable a line.
+- **The Harness Builder names the tests and try toolboxes** as units of the build, not as plugins
+  from your global file.
 
 - **The metrics page fits its window.** A table wider than its card pushed past it, cut off on a
   phone, and could widen the whole page. Each table now scrolls inside its card, and a card may
@@ -35,15 +71,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ### Added
 
-- **The try toolbox** (`--profile try`, off by default): a `try_it` tool that runs a piece of
-  Python or JavaScript at the project's root, so its imports resolve as in the project's tests,
-  and says what a module does export when an import fails; the prompt names the import the
-  tests use. On our bench (Claude Haiku 5.5, mathjs) scratch snippets failing on their import fell
-  from 0.40 a run to 0.10, passes level, at 77% of the dollars.
-- **The tests toolbox** (`--profile tests`, off by default): a `run_tests` tool that runs a file,
-  a test or every test the way the project does (Python, JavaScript, Go) and gives back the counts
-  and the first failures, from a recipe kept in `.mikata/tests.json`: discovered from the
-  project's files or learned from the first command that ran its tests; edit it and yours is used.
 - **A new Metrics page, read from what every ask did.** It replaces the old structured-coding
   page: six headline numbers (asks, landed share, dollars a landing, the median ask, cache hits,
   lines changed), every ask as a bar of model and tool time with how it ended, how asks end and
