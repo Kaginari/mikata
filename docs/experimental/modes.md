@@ -137,6 +137,128 @@ one only printed its result, one tested another query and asserted the wrong ans
 back PASS. That is the next lever if the chain is taken up again: a check that passes before any
 change proves nothing new, and could be said as "held, not shown" instead of PASS.
 
+**Being tried again, off by default: each line held by its own case.** The one change on trial
+since the freeze is that lever, in the `requirements` unit (`mikata --mode structured-coding
+--units +requirements`). A line of the ask's `## Done when` list that names its own case,
+`` `<command>` must give `<output>` `` or `` `<command>` must stay as it is today ``, is held by
+the harness, never by an Orc's check. Its command is the human's: the harness runs it once on the
+tree as the ask found it, and again on each landing that carried the line. Each order's report
+marks the line from that case:
+
+| Mark | When |
+|---|---|
+| `PASS  proven by the harness` | the case gives exactly what the line states, letter case included, and did not before the work |
+| `PASS  held, not shown` | it gave it before the work too: no credit for a fix |
+| `FAIL  the harness ran its case` | the case ran and gave something else |
+| `unchecked` | the line names no case; its case gave no result (killed at its limit, a program not found); the tree moved while the cases ran; or no case of it ran below the order |
+
+A part's landing is never refused for a line, and its plan item closes as before: a line may need
+another part, and the part that did its half keeps it. The Summoner's answer is where the ask is
+judged whole. Every case runs again on the work as it stands, whatever body changed it, and a
+line that failed, or a case with no result, sends the answer back with what it printed, as
+light-coding's list does. A line with no case refuses nothing: it is said unchecked. When the
+Summoner runs out of steps and its Elf finishes for it, the Elf's DONE is held to the same check: a
+line that fails ends the ask at a checkpoint that names it, never as an answer. A Summoner
+that wrote no list of its own names the ask's lines in its orders.
+
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    darkMode: true
+    background: "#07050a"
+    fontFamily: "Inter, Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif"
+    fontSize: "15px"
+    primaryColor: "#3d2b40"
+    primaryTextColor: "#f5eff7"
+    primaryBorderColor: "#3d2b40"
+    secondaryColor: "#59405d"
+    secondaryTextColor: "#f5eff7"
+    secondaryBorderColor: "#59405d"
+    tertiaryColor: "#110c14"
+    tertiaryTextColor: "#f5eff7"
+    tertiaryBorderColor: "#3d2b40"
+    lineColor: "#ff168a"
+    textColor: "#f5eff7"
+    titleColor: "#f5eff7"
+    edgeLabelBackground: "#07050a"
+    clusterBkg: "#110c14"
+    clusterBorder: "#3d2b40"
+    noteBkgColor: "#ffb020"
+    noteTextColor: "#1a1205"
+    noteBorderColor: "#ffb020"
+    actorBkg: "#3d2b40"
+    actorBorder: "#3d2b40"
+    actorTextColor: "#f5eff7"
+    actorLineColor: "#59405d"
+    signalColor: "#ff655c"
+    signalTextColor: "#f5eff7"
+    labelBoxBkgColor: "#3d2b40"
+    labelBoxBorderColor: "#3d2b40"
+    labelTextColor: "#f5eff7"
+    loopTextColor: "#f5eff7"
+    activationBkgColor: "#ff168a"
+    activationBorderColor: "#ff168a"
+    sequenceNumberColor: "#07050a"
+    transitionColor: "#ff168a"
+    transitionLabelColor: "#f5eff7"
+    stateLabelColor: "#f5eff7"
+    stateBkg: "#3d2b40"
+    labelBackgroundColor: "#07050a"
+    compositeBackground: "#110c14"
+    compositeTitleBackground: "#3d2b40"
+    altBackground: "#110c14"
+    specialStateColor: "#b6f542"
+    innerEndBackground: "#b6f542"
+  flowchart:
+    wrappingWidth: 360
+---
+flowchart TD
+    subgraph MIKATA_BG[" "]
+      direction TB
+      A("Your ask's Done when<br/>D1: a command and<br/>what it must give")
+      B("The harness runs each case<br/>on the tree as the ask found it")
+      S("Summoner")
+      E("Elf<br/>plans the lane")
+      O("Orc<br/>may code a check of its own")
+      L("Slime<br/>lands its part")
+      M("Marked from the line's own case<br/>proven · held, not shown<br/>failed · unchecked")
+      W("Summoner answers: every case<br/>runs again on the work as it stands")
+      Y("The answer lands")
+      N("Refused: which line,<br/>what it printed")
+      A --> B --> S --> E --> O --> L
+      L -- "the landing stands<br/>whatever its lines say" --> M
+      M -- "up the chain,<br/>in each report" --> W
+      W -- "every case holds" --> Y
+      W -- "a case failed or<br/>gave no result" --> N
+      N -. "send the part back" .-> S
+    end
+    classDef you fill:#ffb020,stroke:#ffb020,stroke-width:2px,color:#1a1205
+    class A you
+    classDef step fill:#3d2b40,stroke:#3d2b40,stroke-width:1.5px,color:#f5eff7
+    class B,M step
+    classDef throne fill:#ff168a,stroke:#ff168a,stroke-width:2px,color:#07050a
+    class S throne
+    classDef elf fill:#2fa36b,stroke:#2fa36b,stroke-width:2px,color:#07050a
+    class E elf
+    classDef orc fill:#c9822b,stroke:#c9822b,stroke-width:2px,color:#07050a
+    class O orc
+    classDef slime fill:#19c3b0,stroke:#19c3b0,stroke-width:2px,color:#07050a
+    class L slime
+    classDef gate fill:#b6f542,stroke:#b6f542,stroke-width:2px,color:#203008
+    class W,Y gate
+    classDef bad fill:#ff5575,stroke:#ff5575,stroke-width:1.5px,color:#1a0509
+    class N bad
+    style MIKATA_BG fill:#07050a,stroke:#3d2b40,color:#07050a
+```
+
+Scripted, the diagnostic that found the problem now marks a wrong file FAIL whatever the Orc
+coded (a check that reads the file, a literal, a check of another file) and the right one PASS,
+proven; a part that broke a line it did not carry is caught when the Summoner answers. Whether it
+pays is the pilot's to say: the same cross-component tasks, the chain with and without the unit,
+and light-coding, before anything else in the lab moves.
+
 ### Collective-coding: the research mode
 
 Today: the creatures that report to the Summoner are equals. The Summoner writes the work board,

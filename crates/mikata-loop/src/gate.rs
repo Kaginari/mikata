@@ -363,6 +363,10 @@ pub struct GateVerdict {
     /// over the work and held: the ask's own list, or the body's. No verify line, and no claim
     /// cites one; but a landing they held over was checked by something.
     pub listed: usize,
+    /// The ask's lines the harness judged by their own cases on this tree, with the `requirements`
+    /// unit on ([`crate::requirements`]): what an order's marks are read from, in place of the
+    /// verify lines. Empty with the unit off.
+    pub cases: Vec<crate::requirements::Found>,
 }
 
 /// The gate's word on a landing: three, never more.
@@ -498,6 +502,7 @@ impl EndGate {
                 ran: Vec::new(),
                 open: Vec::new(),
                 listed: 0,
+                cases: Vec::new(),
             };
         }
         if answer.trim().is_empty() {
@@ -533,6 +538,7 @@ impl EndGate {
             ran: self.verify.clone(),
             open,
             listed: 0,
+            cases: Vec::new(),
         }
     }
 
@@ -602,18 +608,7 @@ impl EndGate {
         if self.verify.is_empty() {
             return (failures, false);
         }
-        let after = snapshot(cx.world());
-        let ignored = mikata_tools::ignored(cx.world());
-        let wrote: Vec<String> = judged
-            .files
-            .keys()
-            .chain(after.files.keys())
-            .filter(|p| judged.files.get(*p) != after.files.get(*p))
-            .filter(|p| !ignored.iter().any(|i| p.starts_with(i)))
-            .map(|p| format!("`{}`", p.display()))
-            .collect::<std::collections::BTreeSet<_>>()
-            .into_iter()
-            .collect();
+        let wrote = moved_since(judged, cx.world());
         let changed_tree = !wrote.is_empty();
         if changed_tree {
             failures.push(format!(
@@ -624,6 +619,23 @@ impl EndGate {
         }
         (failures, changed_tree)
     }
+}
+
+/// The paths that moved in `world` since `judged`, each `` `path` `` once, in order: what git
+/// ignores aside, the build output a test run leaves. Empty when nothing moved.
+pub(crate) fn moved_since(judged: &Tree, world: &Path) -> Vec<String> {
+    let after = snapshot(world);
+    let ignored = mikata_tools::ignored(world);
+    judged
+        .files
+        .keys()
+        .chain(after.files.keys())
+        .filter(|p| judged.files.get(*p) != after.files.get(*p))
+        .filter(|p| !ignored.iter().any(|i| p.starts_with(i)))
+        .map(|p| format!("`{}`", p.display()))
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect()
 }
 
 /// Right author: every changed path is the creature's by `own` on the roster it began with, by

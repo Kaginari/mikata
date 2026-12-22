@@ -191,8 +191,12 @@ pub fn tagged(command: &str, line: &str) -> Result<String, String> {
 /// result of a verify line that carries the name decides. `PASS` and `FAIL` say whose pin the
 /// line was and the line itself; `FAIL` adds the failure's first line; a line that gave no
 /// result, or no line at all, leaves the name unchecked.
+///
+/// With the ask's lines `held` by their own cases ([`crate::requirements`]), the newest case the
+/// harness ran for the name decides instead, and a verify line's exit code marks nothing: a name
+/// no case was run for below the order is unchecked.
 #[must_use]
-pub fn marks(names: &[String], verdicts: &[GateVerdict]) -> Vec<String> {
+pub fn marks(names: &[String], verdicts: &[GateVerdict], held: bool) -> Vec<String> {
     let mut seen: Vec<&String> = Vec::new();
     names
         .iter()
@@ -201,8 +205,26 @@ pub fn marks(names: &[String], verdicts: &[GateVerdict]) -> Vec<String> {
             seen.push(n);
             new
         })
-        .map(|name| mark(name, verdicts))
+        .map(|name| {
+            if held {
+                case_mark(name, verdicts)
+            } else {
+                mark(name, verdicts)
+            }
+        })
         .collect()
+}
+
+/// The mark of the newest case the harness ran for `name` below an order ([`marks`]).
+fn case_mark(name: &str, verdicts: &[GateVerdict]) -> String {
+    verdicts
+        .iter()
+        .rev()
+        .find_map(|v| v.cases.iter().find(|f| f.line == name))
+        .map_or_else(
+            || format!("{name} unchecked: no case of it ran below this order"),
+            crate::requirements::Found::mark,
+        )
 }
 
 fn mark(name: &str, verdicts: &[GateVerdict]) -> String {
@@ -274,6 +296,7 @@ mod tests {
             ran: ran.iter().map(|s| (*s).to_owned()).collect(),
             open: Vec::new(),
             listed: 0,
+            cases: Vec::new(),
         }
     }
 
@@ -331,7 +354,7 @@ mod tests {
         let new = verdict(&["t1 # D1"], &[]);
         let names: Vec<String> = ["D1", "D2", "D3", "D1"].map(String::from).to_vec();
         assert_eq!(
-            marks(&names, &[old, new]),
+            marks(&names, &[old, new], false),
             [
                 "D1 PASS  orc-gen's pin: t1 # D1",
                 "D2 FAIL  orc-gen's pin: t2 # D2: AssertionError: not raised",
@@ -356,7 +379,7 @@ mod tests {
         assert!(!v.unchecked(), "its own check held");
         let names: Vec<String> = ["D1"].map(String::from).to_vec();
         assert_eq!(
-            marks(&names, std::slice::from_ref(&v)),
+            marks(&names, std::slice::from_ref(&v), false),
             [
                 "D1 FAIL  orc-gen's pin: t1 # D1: ParseError: no (red before this landing too: it \
 needs another part)"
