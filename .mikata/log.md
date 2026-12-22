@@ -7950,3 +7950,12 @@ Append-only. One entry per landed change: task, files, gate, result, learned.
 - **Step 95** (DeepSeek V4 Flash at wafer/us, bare loop, sqlglot-hard dev ×1, main 5f248835, $6.78): passes 4 and 4 of 8, failed test runs 1.00 and 1.00 a run, dollars 112% of bare against a 110% bar: **missed**; `tests` stays a profile. run_tests used in 6 of 8 runs; DeepSeek ran the tests more with it, not less.
 - **Record:** steps 92 to 95 entered in `bench/screens.jsonl` under two new problems; their bars were in the bench notes before the runs and reach the record after them. Rows: Kaginari/bench #91.
 - **Next:** the "try it" toolbox, for the scratch scripts that fail before testing.
+
+### [2026-12-22T19:43:00+00:00] aibo Summoner — Mikata 1.5.0 is published
+- **Asked by** the owner: "ship next release 1.5.0 and make sure to run azoth to check for regression". #543 (the prep and the screen's bar) approved and merged; main `41325be`.
+- **What it holds:** receipts on a landing, the Runs page that says how runs ended, `/` commands in the terminal (#542); Review and Changes, Slate as the default look (#535); the tests and try toolboxes, off by default (#524, #527); a memory note grounded by a later gate (#503); the opening composition journaled, not said to the body (#521).
+- **Checked for regression before it shipped** (bench step 99, Azoth experiments 51 to 53, screen `release-1-5-0-against-1-4-0`): 49 of 56 against 50, no line crossed, $5.39. Dollars leaned up (118%, 101%, 115%), so both builds were run against one scripted model: the same requests, 10 of 10. The lean is chance.
+- **Macs were scarce:** GitHub gave no macOS runner to #543's CI twice, to main's CI once, nor to ten of eleven release runs (both Mac builds must find one in the same run). Main's macOS job never ran on `41325be`; its tree is the one that passed macOS on #543. The same tag was pushed again on the same commit each time, no draft existing; the eleventh run built all four and drafted the release itself.
+- **Checked from the outside before publishing:** the four archives against `SHA256SUMS`, their members, the Linux x86_64 archive through `tools/rc-smoke.sh` and `tools/test-install.sh` from the tag's own tools (both PASS), the macOS and ARM binaries by `file` only.
+- **Published** on the owner's approval of #543, whose body said I would publish. Then `install.sh` from the tag, pinned and latest, under a throwaway HOME: `mikata 1.5.0`, `mikatad 1.5.0 (41325bef21)` both ways.
+- **Not done by me:** a macOS archive run on a Mac; this host is Linux.
