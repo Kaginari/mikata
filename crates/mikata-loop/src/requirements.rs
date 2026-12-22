@@ -14,8 +14,10 @@
 //! `` `<command>` must stay as it is today `` — is held by the harness. Its command is the
 //! human's, from the ask: no Orc writes it and none can replace it. The harness runs it once on
 //! the tree as the ask found it ([`Ledger::open`]), and again wherever a mark is read; what it
-//! prints is compared with what the line states, as light-coding holds its list ([`crate::done`]:
-//! letter case and blanks set aside for an output a line states, exact for a line that must stay).
+//! prints is compared with what the line states, exactly but for the blanks at its end. Light-coding
+//! sets letter case and blanks aside ([`crate::done`]), since a reader who never saw the code may
+//! have written its list; here the human wrote the command and its output, and `requestid` for
+//! `requestId` is a broken message.
 //! A line is then one of four ([`State`]):
 //!
 //! - **proven**: its case gives what the line states, and did not before the work;
@@ -51,7 +53,7 @@ pub const ONLY_WORDS: &str = "its command only prints words it holds: it runs no
 /// What a case's command must do on the work.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Expect {
-    /// Print the output its line states, letter case and blanks set aside.
+    /// Print the output its line states, exactly.
     Give(String),
     /// Do exactly what it did on the tree as the ask found it.
     Stay,
@@ -371,9 +373,10 @@ fn judged(case: &Case, before: &Before, now: Result<Said, String>) -> (State, St
         Expect::Give(out) => (
             State::Failed,
             format!(
-                "{}; the line must give `{}`",
+                "{}; the line must give `{}`{}",
                 did(command, &now),
-                shown(out)
+                shown(out),
+                near(&now, out)
             ),
         ),
         Expect::Stay => match before {
@@ -400,10 +403,20 @@ fn judged(case: &Case, before: &Before, now: Result<Said, String>) -> (State, St
     }
 }
 
-/// Whether what a command said gives `out`: it ran to its end and printed `out`, letter case
-/// and blanks set aside.
+/// Whether what a command said gives `out`: it ran to its end and printed `out`, letter for
+/// letter.
 fn gives(said: &Said, out: &str) -> bool {
-    said.ok && (said.out == out || crate::done::loose(&said.out) == crate::done::loose(out))
+    said.ok && said.out == out
+}
+
+/// What is added to a failed line whose output is right but for its letter case or blanks: the
+/// two read alike, and a body told only that they differ may not see where.
+fn near(said: &Said, out: &str) -> &'static str {
+    if said.ok && crate::done::loose(&said.out) == crate::done::loose(out) {
+        " (they differ only in letter case or blanks)"
+    } else {
+        ""
+    }
 }
 
 /// `` `command` prints `…` `` or `` `command` fails (…) ``.
@@ -523,7 +536,9 @@ mod tests {
             (Some("old\n"), "wrong\n", State::Failed),
             (None, "wrong\n", State::Failed),
             (None, "done\n", State::Proven),
-            (Some("old\n"), "DONE \n", State::Proven),
+            (Some("old\n"), "done \n", State::Proven),
+            (Some("old\n"), "DONE\n", State::Failed),
+            (Some("old\n"), "do ne\n", State::Failed),
             (Some("done\n"), "done\n", State::Preserved),
         ] {
             let (dir, mut cx) = world();
