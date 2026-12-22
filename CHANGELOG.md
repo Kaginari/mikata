@@ -11,8 +11,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-22
+
 ### Added
 
+- **Slate, a calm look, is the default** on the board and in the terminal: blue-gray surfaces, thin
+  frames, colour kept for what changed and what failed. The pink and amber look stays: *Settings →
+  Palette → Native* on the board, `/theme neon` or `MIKATA_THEME=neon` in the terminal.
+- **Review and Changes, beside the conversation.** A session and a past run on the board open three
+  views: the conversation, the latest ask's verdict with each check's recorded output, and the
+  edits with what they changed. A check that failed and one that gave no result are told apart.
 - **Type `/` in the terminal and the commands appear**, narrowed as you type: ↑↓ choose, Tab
   completes, Enter runs, Esc closes. `/help` is now one command a line.
 - **A landing shows its receipt**, on the board and in the terminal: the files and lines changed,
@@ -31,6 +39,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ### Changed
 
+- **A session no longer opens with lines about units that are off.** The composition it opens with
+  is journaled, not said to the model, which had read such lines as something to act on.
 - **The board gives the conversation more room**: a one-line session header, a composer that stays
   in reach on a phone, and a start page that lists the latest runs. The Journal, Memory and past
   runs share the board's look.
@@ -58,11 +68,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   syllable a line.
 - **The Harness Builder names the tests and try toolboxes** as units of the build, not as plugins
   from your global file.
-
 - **The metrics page fits its window.** A table wider than its card pushed past it, cut off on a
   phone, and could widen the whole page. Each table now scrolls inside its card, and a card may
   be narrower than its widest line.
-
 - **A metrics chart's hover card no longer sticks** after the pointer leaves the chart. It went
   only when the bar under the pointer said the pointer had left, which the browser does not
   always say; now it also goes once the pointer is over anything that holds no card.
@@ -1253,7 +1261,8 @@ collective-coding are kept as the lab, usable and frozen.
 - The canvases: each page's sketches drawn by tldraw's Mermaid converter as `.tldr` documents and
   light and dark SVGs in the pages, every canvas checked for script and outside links [#311].
 
-[Unreleased]: https://github.com/Kaginari/mikata/compare/v1.4.0...main
+[Unreleased]: https://github.com/Kaginari/mikata/compare/v1.5.0...main
+[1.5.0]: https://github.com/Kaginari/mikata/releases/tag/v1.5.0
 [1.4.0]: https://github.com/Kaginari/mikata/releases/tag/v1.4.0
 [1.3.0]: https://github.com/Kaginari/mikata/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Kaginari/mikata/releases/tag/v1.2.0
