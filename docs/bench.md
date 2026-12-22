@@ -242,7 +242,11 @@ xychart-beta
 - **The try toolbox cuts the scratch scripts that fail on their import.** With Claude Haiku 5.5
   on mathjs, a `try_it` tool running a snippet at the project's root, told the tests' import,
   took such failures from 0.40 a run to 0.10, used in 18 of 20 runs, passes level (18 of 20
-  each) at 77% of the dollars. Opt-in (`--profile try`) until a Python suite.
+  each) at 77% of the dollars. On sqlglot (Python) it halved them (0.56 a run against 1.12),
+  passes held (11 of 16 against 12) at 92% of the dollars; the body used it in half its runs
+  there. With DeepSeek it held passes (5 of 8 each) but was used in 2 runs of 8 at 111% of the
+  dollars: DeepSeek already runs its snippets from the project's root. It stays opt-in
+  (`--profile try`).
 - **A check has to run its line's case.** Over 3,483 checks the bench's bodies handed in, 169
   printed their own answer or ran another case; the `check` tool now refuses both.
 - **The list of what changed is worth reading.** In 18 of 26 failed prose runs a wrong value is

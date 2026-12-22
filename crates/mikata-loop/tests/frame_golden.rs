@@ -391,3 +391,35 @@ async fn the_try_toolbox_brings_its_tool_and_the_projects_import_only_when_asked
     );
     assert!(!text(&off).contains("try_it"));
 }
+
+#[tokio::test]
+async fn the_try_toolbox_says_a_python_projects_import_too() {
+    let text = |v: &Value| v["system"][0]["text"].as_str().unwrap().to_owned();
+    let files = [
+        ("pyproject.toml", "[project]\nname = \"lib\"\n"),
+        ("lib/__init__.py", ""),
+        (
+            "tests/test_a.py",
+            "import unittest\nfrom lib import parse\n",
+        ),
+        ("tests/test_b.py", "from lib import parse\n"),
+    ];
+    let on = frame_with(
+        &world("try-toolbox-python", &files),
+        None,
+        &[("MIKATA_UNITS", "+try")],
+    )
+    .await;
+    let tools: Vec<&str> = on["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|t| t["name"].as_str())
+        .collect();
+    assert!(tools.contains(&"try_it"), "{tools:?}");
+    assert!(
+        text(&on).contains("This project's tests import it as: `from lib import parse`."),
+        "{}",
+        text(&on)
+    );
+}
