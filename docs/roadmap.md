@@ -64,7 +64,8 @@ flowchart TD
       direction TB
       R("1.1.0<br/>what done means, held") --> R2("1.2.0<br/>a harness you compose")
       R2 --> R3("1.3.0<br/>secret files · the platform")
-      R3 --> N(["Now · 1.4.0<br/>long sessions · checks that run"])
+      R3 --> R4("1.4.0<br/>long sessions · checks that run")
+      R4 --> N(["Now · 1.5.0<br/>runs that say what they proved"])
       N --> M("Next<br/>a memory that pays")
       M --> F("Then<br/>a fold for long runs")
       F --> S("Later<br/>the split, wider")
@@ -72,7 +73,7 @@ flowchart TD
       N -.-> L
     end
     classDef shipped fill:#b6f542,stroke:#b6f542,stroke-width:2px,color:#203008
-    class R,R2 shipped
+    class R,R2,R3,R4 shipped
     classDef now fill:#ff168a,stroke:#ff168a,stroke-width:2px,color:#07050a
     class N now
     classDef next fill:#3d2b40,stroke:#3d2b40,stroke-width:1.5px,color:#f5eff7
@@ -84,7 +85,24 @@ flowchart TD
     style MIKATA_BG fill:#07050a,stroke:#3d2b40,color:#07050a
 ```
 
-## Now: 1.4.0, the board for long sessions
+## Now: 1.5.0, runs that say what they proved
+
+1.5.0 (22 December) holds:
+
+- **A landing shows its receipt**, on the board and in the terminal: the files and lines changed,
+  the time, the work it took, and what was proved. A pass names what checked it, one that nothing
+  checked is amber, and an ask that changed no file is *Answered*, not *Landed*.
+- **Review and Changes beside the conversation**, and a Runs page that shows how each run ended.
+- **Slate**, a calm look, is the default on the board and in the terminal; the pink and amber one is
+  a setting away.
+- **Type `/` in the terminal** and the commands appear, narrowed as you type.
+- **Two toolboxes, off by default**: `--profile try` runs a snippet where the project's tests run,
+  `--profile tests` runs the tests the project's way. Both helped Claude Haiku 5.5; neither earned
+  its price with DeepSeek V4 Flash ([the bench](bench.md)).
+- **A memory note can be proven by a test its own session wrote**, once a later session's checks
+  pass with that test unchanged.
+
+## Before: 1.4.0, the board for long sessions
 
 1.4.0 (28 November) holds:
 
