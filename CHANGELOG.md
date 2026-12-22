@@ -35,6 +35,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ### Added
 
+- **The try toolbox** (`--profile try`, off by default): a `try_it` tool that runs a piece of
+  Python or JavaScript at the project's root, so its imports resolve as in the project's tests,
+  and says what a module does export when an import fails; the prompt names the import the
+  tests use. On our bench (Claude Haiku 5.5, mathjs) scratch snippets failing on their import fell
+  from 0.40 a run to 0.10, passes level, at 77% of the dollars.
 - **The tests toolbox** (`--profile tests`, off by default): a `run_tests` tool that runs a file,
   a test or every test the way the project does (Python, JavaScript, Go) and gives back the counts
   and the first failures, from a recipe kept in `.mikata/tests.json`: discovered from the
