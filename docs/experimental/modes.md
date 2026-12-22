@@ -147,7 +147,7 @@ marks the line from that case:
 
 | Mark | When |
 |---|---|
-| `PASS  proven by the harness` | the case gives what the line states, and did not before the work |
+| `PASS  proven by the harness` | the case gives exactly what the line states, letter case included, and did not before the work |
 | `PASS  held, not shown` | it gave it before the work too: no credit for a fix |
 | `FAIL  the harness ran its case` | the case ran and gave something else |
 | `unchecked` | the line names no case; its case gave no result (killed at its limit, a program not found); the tree moved while the cases ran; or no case of it ran below the order |
