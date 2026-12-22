@@ -21,12 +21,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   Summoner's answer is refused while a case fails or gives no result. In light-coding and
   collective-coding it does nothing ([experimental modes](docs/experimental/modes.md)).
 
-- **Collective-coding, in the lab: a member hears its last attempt** (`--units +retry_brief`, off
-  by default). A member sent the same order again in one ask (the same lines by name and text,
-  the same checks) opens it with a brief of at most 700 bytes: what the harness measured of its
-  last attempt, then what it said, its status and its questions. When the tree moved since, the
-  measure is said to be of the tree then and its checks run again. No model call, nothing kept past
-  the ask. In light-coding and structured-coding it does nothing.
+- **In the lab: a body sent back hears its last attempt** (`--units +retry_brief`, off by default,
+  in structured-coding and collective-coding). It opens with at most 700 bytes: what the harness
+  measured of its last attempt, then what it said, its status and its questions. Orders that share a
+  `Done when` line are the same job; when one names none, the last order is quoted as perhaps
+  another. No model call, nothing kept past the ask. In light-coding it does nothing.
 
 ### Changed
 

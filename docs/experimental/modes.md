@@ -291,22 +291,24 @@ exactly there. They contradicted each other in every group of two or three on th
 failed. That case, with its candidate outputs, is a question to put to you, and with examples the
 same asks passed 15 of 16.
 
-**Being tried again, off by default: a member hears its last attempt.** The one change on trial
-in the collective is in the `retry_brief` unit (`mikata --mode collective-coding --units
-+retry_brief`). A member sent back reads the board, where its findings (`@F`) and what it wrote
-(`@W`) were posted; its failure and its open question went to the Summoner alone. In five saved
-collective sessions 54 of 75 assignments went to a member already used in the session, and those
-members made 2,507 of the 3,221 member calls; on a3244779, a member sent the same order four
-times was told its first finding and neither its failure nor its question.
+**Being tried again, off by default: a body sent back hears its last attempt.** The `retry_brief`
+unit (`--units +retry_brief`), in this mode and in structured-coding. A body sent back reads the
+board, where its findings (`@F`) and what it wrote (`@W`) were posted; its failure and its open
+question went to its dispatcher alone. In five saved collective sessions 54 of 75 assignments went
+to a member already used, and those members made 2,507 of the 3,221 member calls.
 
-With the unit on, the harness keeps each member's last attempt at an order, in memory, for the
-rest of the ask. The next attempt at the same order opens with a brief of at most 700 bytes: what
-the harness measured (each line's mark, the first line of each check that failed, whether the
-landing stood), then, apart, what the member said (its status and its questions), each made one
-line and cut short. The same order is the same member, the same lines by name and text, and the
-same checks on its card, never a line's name alone. When the tree moved since, what was measured
-is said to be of the tree then, and the member's checks run again before it starts. An order that
-names no line cannot be matched: no brief, and the journal says so. No model is asked anything,
+With the unit on, the harness keeps how each body's orders ended, in memory, for the rest of the
+ask. A body sent back opens with a brief of at most 700 bytes: what the harness measured (the lines
+that fail, the first line of each check that failed, whether the landing stood), then, apart, what
+the body said (its status and its questions). The body's own words keep their room however long the
+list is.
+
+Which earlier order it hears of: the latest that shares a `Done when` line, by name and text, never
+by a line's name alone. Two orders that both carry lines and share none are two jobs, and nothing is
+said. When either carries none, as the collective's often do, the harness cannot tell: the last
+order is quoted, and said to be perhaps another job. When the tree or the body's checks changed
+since, the measure is said to be of then and the checks run again first. The journal has a word on
+every body sent back: the brief it was given, or why it was given none. No model is asked anything,
 nothing outlives the ask, and the retry limit, the law and what is put back are as they were.
 
 ```mermaid
@@ -365,35 +367,28 @@ config:
 flowchart TD
     subgraph MIKATA_BG[" "]
       direction TB
-      O1("Summoner orders slime-m<br/>for D2")
       A1("Attempt 1 fails")
-      BD[("The board<br/>its findings, what it wrote")]
-      K[("Kept for this ask, in memory<br/>measured: marks, failed checks, landing<br/>said: status, open questions")]
-      O2("Summoner orders slime-m<br/>for D2 again")
-      Q("Same member, same lines<br/>and text, same checks?")
-      BR("A brief, at most 700 bytes:<br/>what was measured, then what was said")
-      T("The tree moved since:<br/>measured is of the tree then,<br/>its checks run again now")
-      X("No brief, journaled")
-      A2("Attempt 2 opens with it")
-      O1 --> A1
-      A1 -- "@F and @W" --> BD
-      A1 -- "the rest of its report" --> K
+      K[("Kept for this ask, in memory<br/>measured: failed lines, checks, landing<br/>said: status, open questions")]
+      O2("The same body is sent back")
+      Q("Do the two orders<br/>share a Done when line?")
+      S("Your last attempt<br/>at this job")
+      U("Your last order, quoted:<br/>perhaps another job")
+      X("No brief,<br/>the journal says why")
+      BR("At most 700 bytes: measured, then said<br/>checks run again if anything changed")
+      A1 --> K --> Q
       O2 --> Q
-      K --> Q
-      Q -- "yes" --> BR
-      Q -- "the order names<br/>no line" --> X
-      BR -. "when files changed" .-> T
-      BR --> A2
-      BD --> A2
+      Q -- "yes" --> S
+      Q -- "one of them<br/>names no line" --> U
+      Q -- "no: another job" --> X
+      S --> BR
+      U --> BR
     end
-    classDef throne fill:#ff168a,stroke:#ff168a,stroke-width:2px,color:#07050a
-    class O1,O2 throne
     classDef slime fill:#19c3b0,stroke:#19c3b0,stroke-width:2px,color:#07050a
-    class A1,A2 slime
+    class A1,O2 slime
     classDef store fill:#ff655c,stroke:#ff655c,stroke-width:1.5px,color:#1a0a0a
-    class BD,K store
+    class K store
     classDef step fill:#3d2b40,stroke:#3d2b40,stroke-width:1.5px,color:#f5eff7
-    class Q,T step
+    class Q,S,U step
     classDef gate fill:#b6f542,stroke:#b6f542,stroke-width:2px,color:#203008
     class BR gate
     classDef outside fill:#59405d,stroke:#59405d,stroke-width:1.5px,color:#f5eff7
@@ -401,8 +396,9 @@ flowchart TD
     style MIKATA_BG fill:#07050a,stroke:#3d2b40,color:#07050a
 ```
 
-Whether it saves calls is the pilot's to say: the bar is a fifth fewer calls on repeated
-assignments, with no fewer tasks done and no more spent.
+The first build matched only the same lines and the same checks, and in the second lab pilot it
+could not fire: none of the collective's 17 orders carried a line, though 11 went to a member sent
+back. Whether a brief saves calls is not measured yet.
 
 ## Technical detail
 

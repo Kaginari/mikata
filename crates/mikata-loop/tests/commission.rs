@@ -5124,7 +5124,7 @@ async fn a_member_sent_the_same_order_again_hears_its_last_attempt() {
         }
         let second = &asked[1];
         assert!(
-            second.contains("Your last attempt at this order, in this ask (attempt 1, D1)."),
+            second.contains("Your last attempt at this job, in this ask (attempt 1, D1)."),
             "{second}"
         );
         assert_eq!(second.matches("first-question").count(), 1, "{second}");
@@ -5132,7 +5132,7 @@ async fn a_member_sent_the_same_order_again_hears_its_last_attempt() {
         let measured = second.find("Measured by the harness:").unwrap();
         let said = second.find("Said by you then, not checked:").unwrap();
         assert!(
-            second[measured..said].contains("D1 unchecked") && measured < said,
+            second[measured..said].contains("unchecked: D1") && measured < said,
             "{second}"
         );
         assert!(
@@ -5153,16 +5153,16 @@ async fn a_member_sent_the_same_order_again_hears_its_last_attempt() {
             .collect();
         let delivered = journals
             .iter()
-            .filter(|j| j.contains("retry brief: attempt"))
+            .filter(|j| j.contains("retry brief: given to"))
             .count();
         assert_eq!(delivered, 3, "each brief is journaled where it was given");
     }
 }
 
-/// The same order is the same member, lines and checks: another member hears nothing of it, nor
-/// does an order that names no line (journaled as left out), a new ask, or a new session. When
-/// the tree moved since the attempt, what was measured is said to be of the tree then and the
-/// member's check runs again.
+/// A brief is the member's own: another member hears nothing of it, nor does a new ask or a new
+/// session. An order that names no line hears of the last one, quoted as perhaps another job.
+/// When the tree moved since the attempt, what was measured is said to be of the tree then and
+/// the member's check runs again.
 #[tokio::test]
 async fn a_brief_is_the_members_own_and_says_when_the_tree_moved() {
     let w = World::new("retry-scope");
@@ -5184,7 +5184,7 @@ async fn a_brief_is_the_members_own_and_says_when_the_tree_moved() {
         // slime-m again, the tree moved under it.
         failed_once("slime-m", "m2")[0].clone(),
         ScriptedModel::text("@S FAIL m2-status\n@E"),
-        // An order that names no line cannot be matched.
+        // An order that names no line cannot be told from another job.
         ScriptedModel::tool(
             "c-free",
             "commission",
@@ -5213,14 +5213,19 @@ async fn a_brief_is_the_members_own_and_says_when_the_tree_moved() {
     let again = &asked[3];
     assert!(again.contains("(attempt 1, D1)"), "{again}");
     assert!(
-        again.contains("on the tree as it was then (it changed since: `data/done.txt`)"),
+        again.contains("then (the tree changed since: `data/done.txt`)"),
         "{again}"
     );
     assert!(
-        again.contains("Run again now: traits hold: `test -f lib/done.txt` failed"),
+        again.contains("now, run again: traits hold: `test -f lib/done.txt` failed"),
         "its check ran again: {again}"
     );
-    assert!(!asked[4].contains("Your last attempt"), "{}", asked[4]);
+    // It cannot be told whether this one is the same job: the last order is quoted, and that said.
+    assert!(
+        asked[4].contains("which may have been another job") && asked[4].contains("m2-status"),
+        "{}",
+        asked[4]
+    );
     assert!(
         !asked[5].contains("Your last attempt"),
         "a new ask: {}",
@@ -5232,8 +5237,10 @@ async fn a_brief_is_the_members_own_and_says_when_the_tree_moved() {
         .map(|e| fs::read_to_string(e.path()).unwrap())
         .collect();
     assert!(
-        notes.iter().any(|j| j.contains("retry brief: left out")),
-        "the leaving out is journaled"
+        notes
+            .iter()
+            .any(|j| j.contains("the job not known the same")),
+        "how it was matched is journaled"
     );
     // A new session over the same world keeps nothing of this one's.
     let model = Arc::new(ScriptedModel::new([
@@ -5245,4 +5252,63 @@ async fn a_brief_is_the_members_own_and_says_when_the_tree_moved() {
     run.ask("leave a marker", &mut |_| {}).await;
     let asked = member_requests(&model);
     assert!(!asked[0].contains("Your last attempt"), "{}", asked[0]);
+}
+
+/// In the chain too: an Orc sends its Slime back for the same line, and the Slime opens with the
+/// failure and the question of its last attempt, which only its Orc had heard.
+#[tokio::test]
+async fn a_slime_its_orc_sends_back_hears_its_last_attempt() {
+    let w = two_parts("retry-chain");
+    let order = |id: &str, to: &str| {
+        ScriptedModel::tool(
+            id,
+            "commission",
+            json!({"to": to, "ask": "the id", "lines": ["D1"]}),
+        )
+    };
+    let model = Arc::new(ScriptedModel::new([
+        order("c1", "elf-e"),
+        order("c2", "orc-o"),
+        order("c3", "slime-s"),
+        ScriptedModel::text("@S FAIL kept it a number\n@? may the id be text?\n@E"),
+        order("c4", "slime-s"),
+        ScriptedModel::tool(
+            "w1",
+            "write",
+            json!({"path": "src/id.txt", "content": "007\n"}),
+        ),
+        ScriptedModel::text("@S DONE\n@W src/id.txt\n@E"),
+        ScriptedModel::text("@S DONE\n@E"),
+        ScriptedModel::text("@S DONE\n@E"),
+        ScriptedModel::text("Finished."),
+        ScriptedModel::text("Finished."),
+        ScriptedModel::text("Finished."),
+        ScriptedModel::text("Finished."),
+    ]));
+    let mut run = w
+        .summoner_built(
+            model.clone(),
+            true,
+            None,
+            None,
+            0,
+            RaceSteps::default(),
+            (None, false, true, true),
+        )
+        .with_gate(mikata_loop::EndGate::default());
+    run.ask(HALVES, &mut |_| {}).await;
+    let asked: Vec<String> = model
+        .requests()
+        .iter()
+        .map(|r| format!("{:?}", r.messages))
+        .collect();
+    assert!(!asked[3].contains("Your last attempt"), "{}", asked[3]);
+    assert!(
+        asked[5].contains("Your last attempt at this job, in this ask (attempt 1, D1).")
+            && asked[5].contains("- D1 FAIL the harness ran its case")
+            && asked[5].contains("- status: FAIL kept it a number")
+            && asked[5].contains("- open question: may the id be text?"),
+        "{}",
+        asked[5]
+    );
 }

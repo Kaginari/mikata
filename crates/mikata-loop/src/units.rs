@@ -185,10 +185,10 @@ pub const OFF_BY_DEFAULT: &[&str] = &[PLAN, PLAN_LITE, TESTS, TRY, REQUIREMENTS,
 /// light-coding and collective-coding it does nothing.
 pub const REQUIREMENTS: &str = "requirements";
 
-/// The retry brief ([`crate::retry`]): the lab's, in collective-coding only, decided as the
-/// session opens, off by default. A member sent the same order again in one ask opens it with what
-/// the harness measured of its last attempt and, apart, what it said, at most 700 bytes. Nothing of
-/// the prompt changes. In light-coding and structured-coding it does nothing.
+/// The retry brief ([`crate::retry`]): the lab's, in structured-coding and collective-coding,
+/// decided as the session opens, off by default. A body sent back in one ask opens with what the
+/// harness measured of its last attempt and, apart, what it said, at most 700 bytes. Nothing of the
+/// prompt changes. In light-coding it does nothing.
 pub const RETRY_BRIEF: &str = "retry_brief";
 
 /// The tests toolbox ([`mikata_tools::tests_tool`]): the `run_tests` tool and the prompt's line

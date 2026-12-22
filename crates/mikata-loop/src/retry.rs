@@ -1,25 +1,30 @@
-//! The retry brief: the lab's first change to collective-coding since it was frozen, behind the
-//! `retry_brief` unit (off by default, `--units +retry_brief`; in collective-coding only).
+//! The retry brief, the lab's: behind the `retry_brief` unit (off by default, `--units
+//! +retry_brief`), in structured-coding and collective-coding.
 //!
-//! In the collective the Summoner sends a part back when it failed, most often to the same member:
-//! in five saved sessions, 54 of 75 assignments went to a member already used in the session, and
-//! those members made 2,507 of the 3,221 member calls. What reaches the member again is the board,
-//! where its findings (`@F`) and what it wrote (`@W`) were posted. Its failure and its open
-//! question went to the Summoner alone: on a3244779 a member sent the same order four times was
-//! told its first finding on the second attempt, and neither its failure nor its question.
+//! A part that failed goes back, most often to the same body: in five saved collective sessions, 54
+//! of 75 assignments went to a member already used. What reaches the body again is the board, where
+//! its findings (`@F`) and what it wrote (`@W`) were posted. Its failure and its open question went
+//! to its dispatcher alone: on a3244779 a member sent the same order four times was told its first
+//! finding on the second attempt, and neither its failure nor its question.
 //!
-//! With the unit on, the harness keeps each member's last attempt at an order, in memory, for the
-//! rest of the ask, and the next attempt at the same order opens with a short brief, at most
-//! [`BYTES`]: what the harness measured (each line's mark, the first line of each check that
-//! failed, whether the landing stood) and, apart, what the member said (its status and its
-//! questions), each cut short and made one line. The same order is the same member, the same
-//! lines by name and text, and the same checks on its card: never a line's name alone. When the
-//! tree moved since, what was measured is said to be of the tree then, and the member's checks run
-//! again now, the brief saying what they give. An order that names no line cannot be matched: no
-//! brief, and the leaving out is journaled. No model is asked anything, nothing outlives the ask,
-//! and the retry limit, the law and what is put back are as they were.
+//! With the unit on, the harness keeps how each body's orders ended, in memory, for the rest of the
+//! ask. A body sent back opens with a short brief, at most [`BYTES`]: what the harness measured (the
+//! lines that fail, the first line of each check that failed, whether the landing stood) and,
+//! apart, what the body said (its status and its questions). What it said is given its room first,
+//! so a long list of lines never pushes the failure's own words out.
+//!
+//! **Which earlier order.** The latest one to the same body that shares a `Done when` line, by name
+//! *and* text: never by a line's name alone. Two orders that both carry lines and share none are two
+//! jobs, and nothing is said. When either carries none, the harness cannot tell: the body hears of
+//! its last order, quoted, and is told it may have been another job. The first build asked for the
+//! same lines and the same checks, and in the second lab pilot it could not fire: no order of the
+//! collective's carried a line, though 11 of its 17 went to a member sent back.
+//!
+//! When the tree or the body's checks changed since, what was measured is said to be of then, and the
+//! checks run again now. Every order to a body that had one before is journaled, with the brief it
+//! was given or why it was given none. No model is asked anything, nothing outlives the ask, and the
+//! retry limit, the law and what is put back are as they were.
 
-use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
@@ -34,54 +39,61 @@ pub const BYTES: usize = 700;
 /// The most of one thing said or measured a brief carries, in bytes.
 const EACH: usize = 160;
 
-/// How a brief begins, after the order it opens.
-pub const HEAD: &str = "\n\nYour last attempt at this order, in this ask";
+/// How a brief begins when the earlier order was for the same job.
+pub const HEAD: &str = "\n\nYour last attempt at this job, in this ask";
 
-/// What the journal says when an order to a member that tried before in this ask names no line.
-pub const LEFT_OUT: &str = "retry brief: left out — the order names no line, so it cannot be \
-matched with an earlier attempt";
+/// How a brief begins when the harness cannot tell whether it was.
+pub const LAST: &str = "\n\nYour last order in this ask";
 
-/// What makes two orders the same order: the member, its lines by name and text, and the checks
-/// on its card.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Key {
+/// How the journal begins each word on a body sent back.
+pub const NOTE: &str = "retry brief: ";
+
+/// One order, as the brief matches it: the body, the lines it carries, what it asks, and the checks
+/// on the body's card.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Job {
     to: String,
     lines: Vec<Line>,
+    ask: String,
     checks: Vec<String>,
 }
 
-impl Key {
-    /// The key of an order to `to` carrying `lines`; `None` when it carries none, so that its
-    /// scope cannot be told.
+impl Job {
+    /// The job of an order to `to` that asks `ask` and carries `lines`.
     #[must_use]
-    pub fn of(to: &str, lines: &[Line], roster: &Roster) -> Option<Self> {
-        if lines.is_empty() {
-            return None;
-        }
-        let mut lines = lines.to_vec();
-        lines.sort();
-        lines.dedup();
-        let checks = roster
-            .creatures
-            .get(to)
-            .map(|c| c.verify.clone())
-            .unwrap_or_default();
-        Some(Key {
+    pub fn of(to: &str, lines: &[Line], ask: &str, roster: &Roster) -> Self {
+        let first = ask.lines().map(str::trim).find(|l| !l.is_empty());
+        Job {
             to: to.to_owned(),
-            lines,
-            checks,
-        })
+            lines: lines.to_vec(),
+            ask: shown(first.unwrap_or_default()),
+            checks: roster
+                .creatures
+                .get(to)
+                .map(|c| c.verify.clone())
+                .unwrap_or_default(),
+        }
+    }
+
+    fn shares(&self, other: &Job) -> bool {
+        self.lines.iter().any(|l| other.lines.contains(l))
+    }
+
+    fn names(&self) -> String {
+        let names: Vec<&str> = self.lines.iter().map(|(n, _)| n.as_str()).collect();
+        names.join(", ")
     }
 }
 
 /// One attempt, as the harness saw it end.
 #[derive(Debug, Clone)]
 struct Attempt {
-    /// Which attempt at the order it was, from 1.
+    job: Job,
+    /// Which attempt at the job it was, from 1.
     n: u32,
-    /// What the harness measured: the lines' marks, the checks that failed, the landing.
+    /// What the harness measured: the lines that fail, the checks that failed, the landing.
     measured: Vec<String>,
-    /// What the member said its status was.
+    /// What the body said its status was.
     status: String,
     /// The questions it left open.
     holes: Vec<String>,
@@ -91,9 +103,22 @@ struct Attempt {
     at: crate::gate::Tree,
 }
 
-/// The members' last attempts in the ask in flight, by order: one session's, kept in memory.
+/// The latest attempt `job` is measured against, and whether it was surely the same job; `None`
+/// when the body had no order, or only other jobs.
+fn last<'a>(kept: &'a [Attempt], job: &Job) -> Option<(&'a Attempt, bool)> {
+    let mine = || kept.iter().rev().filter(|a| a.job.to == job.to);
+    if let Some(a) = mine().find(|a| a.job.shares(job)) {
+        return Some((a, true));
+    }
+    mine()
+        .next()
+        .filter(|a| a.job.lines.is_empty() || job.lines.is_empty())
+        .map(|a| (a, false))
+}
+
+/// The attempts of the ask in flight, in the order they ended: one session's, kept in memory.
 #[derive(Debug, Default)]
-pub struct Briefs(Mutex<BTreeMap<Key, Attempt>>);
+pub struct Briefs(Mutex<Vec<Attempt>>);
 
 impl Briefs {
     /// A new ask: every attempt of the last one forgotten.
@@ -104,96 +129,111 @@ impl Briefs {
             .clear();
     }
 
-    /// Whether `to` attempted an order in this ask.
-    #[must_use]
-    pub fn tried(&self, to: &str) -> bool {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .keys()
-            .any(|k| k.to == to)
-    }
-
-    /// The brief for the next attempt at `key`'s order in `world`, with the journal's note of it;
-    /// `None` when there was no attempt, or the last one was clean. When the tree moved since, the
-    /// member's checks are run again by `now`: `None` for a member with no checks, else what
-    /// failed or gave no result (nothing when every one held).
+    /// What the body `job` goes to hears of its last attempt, and the journal's note: no note for a
+    /// body's first order of the ask, a note alone when there is nothing to say. When the tree or
+    /// the body's checks changed since, the checks are run again by `now`: `None` for a body with
+    /// none, else what failed or gave no result.
     pub fn brief(
         &self,
-        key: &Key,
+        job: &Job,
         world: &Path,
         now: impl FnOnce() -> Option<Vec<String>>,
-    ) -> Option<(String, String)> {
-        let last = self
-            .0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .get(key)
-            .cloned()?;
+    ) -> (Option<String>, Option<String>) {
+        // Read under the lock, run without it: a check may take its whole limit.
+        let (last, sure) = {
+            let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            if !kept.iter().any(|a| a.job.to == job.to) {
+                return (None, None);
+            }
+            let Some((a, sure)) = last(&kept, job) else {
+                let why = format!(
+                    "{NOTE}none for {}: its earlier orders were other jobs",
+                    job.to
+                );
+                return (None, Some(why));
+            };
+            (a.clone(), sure)
+        };
         if last.clean {
-            return None;
+            let why = format!("{NOTE}none for {}: its last attempt ended clean", job.to);
+            return (None, Some(why));
         }
         let moved = crate::gate::moved_since(&last.at, world);
-        let names: Vec<&str> = key.lines.iter().map(|(n, _)| n.as_str()).collect();
-        let mut out = format!("{HEAD} (attempt {}, {}).", last.n, names.join(", "));
-        let _ = write!(
-            out,
-            "\nMeasured by the harness{}:",
-            if moved.is_empty() {
-                String::new()
-            } else {
-                format!(
-                    " on the tree as it was then (it changed since: {})",
-                    shown(&moved.join(", "))
-                )
-            }
+        let recoded = last.job.checks != job.checks;
+        let mut out = if sure {
+            format!("{HEAD} (attempt {}, {}).", last.n, last.job.names())
+        } else {
+            format!(
+                "{LAST}, which may have been another job: \"{}\".",
+                last.job.ask
+            )
+        };
+        let mut said = format!(
+            "\nSaid by you then, not checked:\n- status: {}",
+            last.status
         );
-        let mut lines: Vec<String> = last.measured.iter().map(|m| format!("- {m}")).collect();
-        if !moved.is_empty() {
-            match now() {
-                Some(failed) if failed.is_empty() => {
-                    lines.push("- Your checks, run again now: every one holds.".into());
-                }
-                Some(failed) => lines.extend(
-                    failed
-                        .iter()
-                        .map(|f| format!("- Run again now: {}", shown(&first_line(f)))),
-                ),
-                None => {}
-            }
+        for h in &last.holes {
+            let _ = write!(said, "\n- open question: {h}");
         }
-        lines.push("Said by you then, not checked:".into());
-        lines.push(format!("- status: {}", last.status));
-        lines.extend(last.holes.iter().map(|h| format!("- open question: {h}")));
-        for line in lines {
-            if out.len() + 1 + line.len() > BYTES {
+        let mut measured = last.measured.clone();
+        if !moved.is_empty() || recoded {
+            let changed = match (moved.is_empty(), recoded) {
+                (true, _) => "your checks were changed since".to_owned(),
+                (false, false) => format!("the tree changed since: {}", moved.join(", ")),
+                (false, true) => format!(
+                    "the tree and your checks changed since: {}",
+                    moved.join(", ")
+                ),
+            };
+            let _ = write!(out, "\nMeasured by the harness then ({}):", shown(&changed));
+            // What holds now comes first: it is the reading that still counts.
+            let again = match now() {
+                Some(f) if f.is_empty() => vec!["now, run again, your checks all hold".to_owned()],
+                Some(f) => f
+                    .iter()
+                    .map(|f| format!("now, run again: {}", shown(&first_line(f))))
+                    .collect(),
+                None => Vec::new(),
+            };
+            measured.splice(0..0, again);
+        } else {
+            out.push_str("\nMeasured by the harness:");
+        }
+        // The body's own words are held to half the brief, and what was measured takes the rest.
+        let said = cut(&said, BYTES / 2);
+        let room = BYTES - said.len();
+        for m in measured {
+            if out.len() + m.len() + "\n- \n…".len() > room {
                 out.push_str("\n…");
                 break;
             }
-            out.push('\n');
-            out.push_str(&line);
+            let _ = write!(out, "\n- {m}");
         }
+        out.push_str(&said);
         let note = format!(
-            "retry brief: attempt {} of {} at {}, {} bytes{}",
-            last.n + 1,
-            key.to,
-            names.join(", "),
+            "{NOTE}given to {} ({}), {} bytes{}",
+            job.to,
+            if sure {
+                format!("attempt {} at {}", last.n + 1, last.job.names())
+            } else {
+                "its last order, the job not known the same".to_owned()
+            },
             out.len(),
-            if moved.is_empty() {
+            if moved.is_empty() && !recoded {
                 ""
             } else {
-                ", the tree moved since: checks run again"
+                ", checks run again"
             }
         );
-        Some((out, note))
+        (Some(out), Some(note))
     }
 
-    /// Keep how an attempt at `key`'s order ended: its report as its dispatcher reads it, whether
-    /// its landing stood (`landed`, `put_back`), and the verdicts of the gates below it, the
-    /// latest last; the tree of `world` as it stands is what it is measured on.
+    /// Keep how an attempt at `job` ended: its report as its dispatcher reads it, whether its
+    /// landing stood (`landed`, `put_back`), and the verdicts of the gates below it, the latest
+    /// last; the tree of `world` as it stands is what it is measured on.
     pub fn keep(
         &self,
-        key: Key,
+        job: Job,
         report: &str,
         (landed, put_back): (bool, bool),
         gates: &[crate::gate::GateVerdict],
@@ -201,27 +241,35 @@ impl Briefs {
     ) {
         let mut status = String::new();
         let mut holes = Vec::new();
-        let mut measured = Vec::new();
+        let (mut failed, mut passed, mut unchecked) = (Vec::new(), Vec::new(), Vec::new());
         for line in report.lines().map(str::trim) {
             if let Some(s) = line.strip_prefix("@S ") {
                 status = shown(s);
             } else if let Some(h) = line.strip_prefix("@? ") {
                 holes.push(shown(h));
-            } else if line
+            } else if let Some((name, mark)) = line
                 .split_once(' ')
-                .is_some_and(|(name, _)| crate::lines::is_name(name))
+                .filter(|(name, _)| crate::lines::is_name(name))
             {
-                measured.push(shown(line));
+                if mark.starts_with("FAIL") {
+                    failed.push(shown(line));
+                } else if mark.starts_with("PASS") {
+                    passed.push(name.to_owned());
+                } else {
+                    unchecked.push(name.to_owned());
+                }
             }
         }
         let gate = gates.last();
+        let clean = status.split_whitespace().next() == Some("DONE")
+            && holes.is_empty()
+            && failed.is_empty()
+            && gate.is_none_or(crate::gate::GateVerdict::passed);
+        // What failed first; the lines that pass, or that nothing checked, by name alone.
+        let mut measured = failed;
         if let Some(v) = gate {
-            measured.extend(
-                v.failures
-                    .iter()
-                    .chain(&v.unverified)
-                    .map(|f| shown(&first_line(f))),
-            );
+            let ended = v.failures.iter().chain(&v.unverified);
+            measured.extend(ended.map(|f| shown(&first_line(f))));
         }
         measured.push(
             match (landed, put_back) {
@@ -231,29 +279,25 @@ impl Briefs {
             }
             .into(),
         );
-        let clean = status.split_whitespace().next() == Some("DONE")
-            && holes.is_empty()
-            && gate.is_none_or(crate::gate::GateVerdict::passed)
-            && measured
-                .iter()
-                .filter(|m| {
-                    m.split_once(' ')
-                        .is_some_and(|(n, _)| crate::lines::is_name(n))
-                })
-                .all(|m| !m.contains(" FAIL "));
-        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let n = held.get(&key).map_or(1, |a| a.n + 1);
-        held.insert(
-            key,
-            Attempt {
-                n,
-                measured,
-                status,
-                holes,
-                clean,
-                at: crate::gate::snapshot(world),
-            },
-        );
+        for (names, what) in [(passed, "PASS"), (unchecked, "unchecked")] {
+            if !names.is_empty() {
+                measured.push(shown(&format!("{what}: {}", names.join(", "))));
+            }
+        }
+        let at = crate::gate::snapshot(world);
+        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let n = last(&kept, &job)
+            .filter(|(_, sure)| *sure)
+            .map_or(1, |(a, _)| a.n + 1);
+        kept.push(Attempt {
+            job,
+            n,
+            measured,
+            status,
+            holes,
+            clean,
+            at,
+        });
     }
 }
 
@@ -277,154 +321,184 @@ fn shown(text: &str) -> String {
         .collect();
     let flat = flat.split_whitespace().collect::<Vec<_>>().join(" ");
     let flat = flat.trim_start_matches('@').trim_start();
-    if flat.len() <= EACH {
-        return flat.to_owned();
+    cut(flat, EACH)
+}
+
+/// `text` at most `most` bytes, cut on a character.
+fn cut(text: &str, most: usize) -> String {
+    if text.len() <= most {
+        return text.to_owned();
     }
-    let mut end = EACH - '…'.len_utf8();
-    while !flat.is_char_boundary(end) {
+    let mut end = most - '…'.len_utf8();
+    while !text.is_char_boundary(end) {
         end -= 1;
     }
-    format!("{}…", &flat[..end])
+    format!("{}…", &text[..end])
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{BYTES, Briefs, EACH, HEAD, Key, shown};
+    use super::{BYTES, Briefs, EACH, HEAD, Job, LAST, shown};
 
-    fn key(to: &str, line: (&str, &str)) -> Key {
-        Key {
+    fn job(to: &str, lines: &[(&str, &str)]) -> Job {
+        Job {
             to: to.into(),
-            lines: vec![(line.0.into(), line.1.into())],
+            lines: lines
+                .iter()
+                .map(|(n, t)| ((*n).into(), (*t).into()))
+                .collect(),
+            ask: format!("make {to}'s part"),
             checks: vec!["test -f lib/done.txt".into()],
         }
     }
 
-    const FAILED: &str = "@S FAIL tried converting the ID to a number\nD2 FAIL  the human's pin: \
-node client/read.ts # D2: printed 7\n@? can the legacy numeric path stay separate?\n@E 99";
+    const D2: (&str, &str) = ("D2", "the client reads 007");
+    const FAILED: &str = "@S FAIL tried converting the ID to a number\nD1 PASS  x\nD2 FAIL  the human's \
+pin: node client/read.ts # D2: printed 7\nD3 unchecked: no verify line names it\n@? can the legacy \
+numeric path stay separate?\n@E 99";
 
     #[test]
-    fn the_next_attempt_at_the_same_order_hears_the_last_one_measured_and_said_apart() {
+    fn a_body_sent_back_hears_its_last_attempt_measured_and_said_apart() {
         let world = tempfile::tempdir().unwrap();
         let briefs = Briefs::default();
-        let k = key("slime-c", ("D2", "the client reads 007"));
-        assert!(
-            briefs.brief(&k, world.path(), || None).is_none(),
-            "no attempt yet"
-        );
-        briefs.keep(k.clone(), FAILED, (true, false), &[], world.path());
-        let (brief, note) = briefs
-            .brief(&k, world.path(), || panic!("nothing moved"))
-            .unwrap();
-        assert!(
-            brief.starts_with(&format!("{HEAD} (attempt 1, D2).")),
-            "{brief}"
-        );
-        let measured = brief.find("Measured by the harness:").unwrap();
-        let said = brief.find("Said by you then, not checked:").unwrap();
-        assert!(measured < said, "{brief}");
-        assert!(
-            brief[measured..said].contains("- D2 FAIL the human's pin"),
-            "{brief}"
-        );
-        assert!(
-            brief[measured..said].contains("- its landing stands"),
-            "{brief}"
-        );
-        assert!(
-            brief[said..].contains("- status: FAIL tried converting the ID to a number")
-                && brief[said..].contains("- open question: can the legacy numeric path stay"),
-            "{brief}"
-        );
+        let k = job("slime-c", &[D2]);
+        let fresh = briefs.brief(&k, world.path(), || None);
         assert_eq!(
-            brief.matches("can the legacy").count(),
-            1,
-            "said once: {brief}"
+            fresh,
+            (None, None),
+            "its first order: nothing said, nothing journaled"
         );
-        assert!(
-            note.starts_with("retry brief: attempt 2 of slime-c at D2"),
-            "{note}"
-        );
-    }
-
-    /// Another member, the same name over other text, other checks: another order.
-    #[test]
-    fn only_the_same_member_lines_and_checks_match() {
-        let world = tempfile::tempdir().unwrap();
-        let briefs = Briefs::default();
-        let k = key("slime-c", ("D2", "the client reads 007"));
         briefs.keep(k.clone(), FAILED, (true, false), &[], world.path());
-        let mut other_checks = k.clone();
-        other_checks.checks = vec!["node --test client/".into()];
-        for other in [
-            key("slime-s", ("D2", "the client reads 007")),
-            key("slime-c", ("D2", "the service sends 007")),
-            other_checks,
-        ] {
+        // Sent back for part of the job, or for more of it: a line in common is the same job.
+        for again in [k.clone(), job("slime-c", &[("D4", "both sides"), D2])] {
+            let (brief, note) = briefs.brief(&again, world.path(), || panic!("nothing moved"));
+            let (brief, note) = (brief.unwrap(), note.unwrap());
             assert!(
-                briefs.brief(&other, world.path(), || None).is_none(),
-                "{other:?}"
+                brief.starts_with(&format!("{HEAD} (attempt 1, D2).")),
+                "{brief}"
+            );
+            let (measured, said) = brief.split_once("Said by you then, not checked:").unwrap();
+            assert!(measured.contains("- D2 FAIL the human's pin"), "{brief}");
+            assert!(measured.contains("- its landing stands"), "{brief}");
+            assert!(measured.contains("- PASS: D1\n- unchecked: D3"), "{brief}");
+            assert!(
+                said.contains("- status: FAIL tried converting the ID"),
+                "{brief}"
+            );
+            assert_eq!(
+                said.matches("can the legacy numeric path").count(),
+                1,
+                "{brief}"
+            );
+            assert!(
+                note.starts_with("retry brief: given to slime-c (attempt 2 at D2)"),
+                "{note}"
             );
         }
-        assert!(briefs.tried("slime-c") && !briefs.tried("slime-s"));
-        briefs.forget();
-        assert!(
-            briefs.brief(&k, world.path(), || None).is_none(),
-            "a new ask"
-        );
     }
 
-    /// The tree moved since the attempt: what was measured is said to be of the tree then, and
-    /// the member's checks are run again.
+    /// Orders with no line, as the collective's were in the second lab pilot: the last order is
+    /// quoted, and said to be perhaps another job.
     #[test]
-    fn a_moved_tree_makes_the_measure_history_and_runs_the_checks_again() {
+    fn an_order_with_no_line_hears_of_the_last_one_and_that_it_may_be_another_job() {
         let world = tempfile::tempdir().unwrap();
-        std::fs::write(world.path().join("a.txt"), "1\n").unwrap();
-        let briefs = Briefs::default();
-        let k = key("slime-c", ("D2", "the client reads 007"));
-        briefs.keep(k.clone(), FAILED, (false, true), &[], world.path());
-        // Another length: two writes inside one tick of the clock keep the same stamps.
-        std::fs::write(world.path().join("a.txt"), "22\n").unwrap();
-        let (brief, note) = briefs
-            .brief(&k, world.path(), || {
-                Some(vec![
-                    "traits hold: `test -f lib/done.txt` failed:\n\n[exit 1]".into(),
-                ])
-            })
-            .unwrap();
-        assert!(
-            brief.contains("on the tree as it was then (it changed since: `a.txt`)"),
-            "{brief}"
-        );
-        assert!(brief.contains("- its landing was put back"), "{brief}");
-        assert!(
-            brief.contains("- Run again now: traits hold: `test -f lib/done.txt` failed: [exit 1]"),
-            "{brief}"
-        );
-        assert!(
-            note.ends_with("the tree moved since: checks run again"),
-            "{note}"
-        );
+        for (first, second) in [(vec![], vec![]), (vec![D2], vec![]), (vec![], vec![D2])] {
+            let briefs = Briefs::default();
+            briefs.keep(
+                job("slime-c", &first),
+                FAILED,
+                (false, true),
+                &[],
+                world.path(),
+            );
+            let (brief, note) = briefs.brief(&job("slime-c", &second), world.path(), || None);
+            let brief = brief.unwrap();
+            assert!(
+                brief.starts_with(&format!(
+                    "{LAST}, which may have been another job: \"make slime-c's part\"."
+                )),
+                "{brief}"
+            );
+            assert!(brief.contains("its landing was put back"), "{brief}");
+            assert!(note.unwrap().contains("the job not known the same"));
+        }
     }
 
-    /// A clean attempt leaves nothing to brief.
+    /// Another body hears nothing; the same name over other text is another job, and the journal
+    /// says why there is no brief; a clean attempt leaves nothing to say; a new ask starts empty.
     #[test]
-    fn a_clean_attempt_is_not_briefed() {
+    fn no_brief_for_another_body_another_job_a_clean_end_or_a_new_ask() {
         let world = tempfile::tempdir().unwrap();
         let briefs = Briefs::default();
-        let k = key("slime-c", ("D2", "the client reads 007"));
         briefs.keep(
-            k.clone(),
-            "@S DONE\nD2 PASS  the human's pin: node client/read.ts # D2\n@E 9",
+            job("slime-c", &[D2]),
+            FAILED,
             (true, false),
             &[],
             world.path(),
         );
-        assert!(briefs.brief(&k, world.path(), || None).is_none());
+        let ask = |j: &Job| briefs.brief(j, world.path(), || None);
+        assert_eq!(ask(&job("slime-s", &[D2])), (None, None));
+        let (brief, note) = ask(&job("slime-c", &[("D2", "the service sends 007")]));
+        assert!(
+            brief.is_none()
+                && note
+                    .unwrap()
+                    .ends_with("its earlier orders were other jobs")
+        );
+        briefs.keep(
+            job("slime-c", &[D2]),
+            "@S DONE\nD2 PASS  the human's pin\n@E 9",
+            (true, false),
+            &[],
+            world.path(),
+        );
+        let (brief, note) = ask(&job("slime-c", &[D2]));
+        assert!(brief.is_none() && note.unwrap().ends_with("its last attempt ended clean"));
+        briefs.forget();
+        assert_eq!(ask(&job("slime-c", &[D2])), (None, None));
     }
 
-    /// What a member said is one bounded line with no wire tag; the brief is bounded whole.
+    /// The tree or the checks changed since: what was measured is said to be of then, and the
+    /// checks run again now, first.
     #[test]
-    fn what_was_said_is_one_bounded_line_and_the_brief_is_bounded() {
+    fn a_change_since_makes_the_measure_history_and_runs_the_checks_again() {
+        let world = tempfile::tempdir().unwrap();
+        std::fs::write(world.path().join("a.txt"), "1\n").unwrap();
+        let briefs = Briefs::default();
+        briefs.keep(
+            job("slime-c", &[D2]),
+            FAILED,
+            (false, true),
+            &[],
+            world.path(),
+        );
+        let again = || Some(vec!["traits hold: `x` failed:\n\n[exit 1]".to_owned()]);
+        let mut recoded = job("slime-c", &[D2]);
+        recoded.checks = vec!["node --test client/".into()];
+        let brief = briefs.brief(&recoded, world.path(), again).0.unwrap();
+        assert!(
+            brief.contains("harness then (your checks were changed since):"),
+            "{brief}"
+        );
+        // Another length: two writes inside one tick of the clock keep the same stamps.
+        std::fs::write(world.path().join("a.txt"), "22\n").unwrap();
+        let (brief, note) = briefs.brief(&job("slime-c", &[D2]), world.path(), again);
+        let brief = brief.unwrap();
+        assert!(
+            brief.contains(
+                "then (the tree changed since: `a.txt`):\n- now, run again: traits hold: `x` failed: \
+[exit 1]\n- D2 FAIL"
+            ),
+            "{brief}"
+        );
+        assert!(note.unwrap().ends_with("checks run again"));
+    }
+
+    /// However long the list and the words, the brief is bounded, no line of it reads as a tag of
+    /// the wire, and the body's own status and question still fit.
+    #[test]
+    fn a_long_list_never_pushes_out_the_failure_or_the_question() {
         let world = tempfile::tempdir().unwrap();
         let long = "é".repeat(400);
         assert!(shown(&long).len() <= EACH && shown(&long).ends_with('…'));
@@ -433,21 +507,27 @@ node client/read.ts # D2: printed 7\n@? can the legacy numeric path stay separat
             "S DONE [31mred next"
         );
         let briefs = Briefs::default();
-        let k = key("slime-c", ("D2", "the client reads 007"));
-        let report = format!(
-            "@S FAIL {long}\n{}\n@? {long}\n@? \n@S DONE\n@E 1",
-            (1..=9)
-                .map(|i| format!("D{i} FAIL  x: {long}"))
-                .collect::<Vec<_>>()
-                .join("\n")
+        let marks: Vec<String> = (1..=9).map(|i| format!("D{i} FAIL  x: {long}")).collect();
+        let report = format!("@S FAIL {long}\n{}\n@? {long}\n@E 1", marks.join("\n"));
+        briefs.keep(
+            job("slime-c", &[D2]),
+            &report,
+            (true, false),
+            &[],
+            world.path(),
         );
-        briefs.keep(k.clone(), &report, (true, false), &[], world.path());
-        let (brief, _) = briefs.brief(&k, world.path(), || None).unwrap();
-        assert!(brief.len() <= BYTES + "\n…".len(), "{}", brief.len());
-        assert!(brief.ends_with('…'), "{brief}");
+        let brief = briefs
+            .brief(&job("slime-c", &[D2]), world.path(), || None)
+            .0
+            .unwrap();
+        assert!(brief.len() <= BYTES, "{}", brief.len());
         assert!(
-            !brief.contains("\n@"),
-            "no line of the brief reads as a tag: {brief}"
+            brief.contains("- D1 FAIL") && brief.contains("- status: FAIL"),
+            "{brief}"
+        );
+        assert!(
+            brief.contains("- open question: é") && !brief.contains("\n@"),
+            "{brief}"
         );
     }
 }

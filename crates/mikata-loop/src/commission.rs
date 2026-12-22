@@ -377,9 +377,8 @@ pub struct Commissioner {
     /// structured-coding ([`crate::requirements`]): every body of the session reads it, and each
     /// order's marks come from it. `None` with the unit off.
     pub requirements: Option<Arc<crate::requirements::Ledger>>,
-    /// Each member's last attempt at an order in the ask in flight, with the `retry_brief` unit
-    /// on in collective-coding ([`crate::retry`]): the next attempt at the same order opens with
-    /// it. `None` with the unit off.
+    /// How each body's orders ended in the ask in flight, with the `retry_brief` unit on
+    /// ([`crate::retry`]): a body sent back opens with its last. `None` with the unit off.
     pub retries: Option<Arc<crate::retry::Briefs>>,
 }
 
@@ -1108,7 +1107,7 @@ pub(crate) async fn order(
         return refused(busy(&a.to));
     };
     let (lines, missing) = crate::lines::pick(a.names(), &list_of(c, &roster, parent, cx));
-    let key = (c.retries.as_ref()).and_then(|_| crate::retry::Key::of(&a.to, &lines, &roster));
+    let job = crate::retry::Job::of(&a.to, &lines, &a.ask, &roster);
     let told = a.told(cx, &c.world, &crate::lines::brief(&lines, &missing));
     let Some(child_cx) =
         context_for(&c.world, &roster, &a.to).map(|x| x.inherit(cx).with_done(lines))
@@ -1130,7 +1129,7 @@ pub(crate) async fn order(
     .with_topup(topup)
     .within(child_time(cx));
     let (held, before) = (held_before(cx), snapshot(&c.world));
-    let told = briefed(c, key.as_ref(), &a.to, told, &mut child);
+    let told = briefed(c, &job, told, &mut child);
     let ending = ask_child(c, &roster, &a.to, &told, &mut child).await;
     let act = sealed(cx, held);
     drop(seat);
@@ -1165,44 +1164,28 @@ pub(crate) async fn order(
         (landed, put_back),
         (before, spent),
     );
-    kept(c, key, &order);
+    kept(c, job, &order);
     order
 }
 
-/// `told` with the brief of the last attempt at the same order, when the `retry_brief` unit keeps
-/// attempts ([`crate::retry`]); the brief, or that it was left out for an order that names no
-/// line, said in the child's journal.
-fn briefed(
-    c: &Commissioner,
-    key: Option<&crate::retry::Key>,
-    to: &str,
-    told: String,
-    child: &mut Run,
-) -> String {
+/// `told` with the brief of the body's last attempt, when the `retry_brief` unit keeps attempts
+/// ([`crate::retry`]); the brief, or why there is none, said in the child's journal.
+fn briefed(c: &Commissioner, job: &crate::retry::Job, told: String, child: &mut Run) -> String {
     let Some(briefs) = &c.retries else {
         return told;
     };
-    let Some(key) = key else {
-        if briefs.tried(to) {
-            child.journal_note(crate::retry::LEFT_OUT.to_owned());
-        }
-        return told;
-    };
-    match briefs.brief(key, &c.world, || child.checks_now()) {
-        Some((brief, note)) => {
-            child.journal_note(note);
-            format!("{told}{brief}")
-        }
-        None => told,
+    let (brief, note) = briefs.brief(job, &c.world, || child.checks_now());
+    if let Some(note) = note {
+        child.journal_note(note);
     }
+    told + &brief.unwrap_or_default()
 }
 
-/// The attempt an order settled into, kept for the next attempt at the same order
-/// ([`crate::retry`]).
-fn kept(c: &Commissioner, key: Option<crate::retry::Key>, order: &Order) {
-    if let (Some(briefs), Some(key)) = (&c.retries, key) {
+/// The attempt an order settled into, kept for the body's next order ([`crate::retry`]).
+fn kept(c: &Commissioner, job: crate::retry::Job, order: &Order) {
+    if let Some(briefs) = &c.retries {
         let landing = (!order.landed.is_empty(), !order.put_back.is_empty());
-        briefs.keep(key, &order.outcome.content, landing, &order.gates, &c.world);
+        briefs.keep(job, &order.outcome.content, landing, &order.gates, &c.world);
     }
 }
 

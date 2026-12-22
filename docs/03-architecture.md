@@ -2244,7 +2244,7 @@ starts and asks at fixed points of the loop.
   cost more calls ([the bench](archive/bench-2026-11.md#the-plan-measured-again)). The lab's
   `requirements` (structured-coding only: each `Done when` line held by its own case,
   [experimental modes](experimental/modes.md)) is off the same way, as is its `retry_brief`
-  (collective-coding only: a member sent the same order again hears its last attempt). The human's
+  (a body sent back hears its last attempt). The human's
   global file may switch a unit either way. A
   world's file, tracked or local, may only switch a unit off: `true` there is a hole that says so.
   Even off, a world's switch counts only for a unit whose own manifest says switching it off
