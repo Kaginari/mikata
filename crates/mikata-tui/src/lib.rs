@@ -15,6 +15,7 @@ pub mod approval;
 pub mod blocks;
 pub mod chrome;
 pub mod cli;
+pub mod commands;
 pub mod diff;
 pub mod gate;
 pub mod headless;

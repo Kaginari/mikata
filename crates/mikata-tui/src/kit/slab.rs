@@ -8,7 +8,7 @@
 //! ```text
 //! ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄       a float:  ╭──────────────────╮
 //! ▌ ● bash  pytest                     │ ● bash  pytest   │
-//! ▌   ⎿ ok · 2.0s                      ╰──────────────────╯
+//! ▌   └ ok · 2.0s                      ╰──────────────────╯
 //! ```
 //!
 //! Every tone is a step of one scale taken from the theme's own palette, so a slab re-renders in

@@ -11,8 +11,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+### Added
+
+- **Type `/` in the terminal and the commands appear**, narrowed as you type: ↑↓ choose, Tab
+  completes, Enter runs, Esc closes. `/help` is now one command a line.
+- **A landing shows its receipt**, on the board and in the terminal: the files and lines changed,
+  the time, the work it took, and what was proved.
+- **The board's Runs page shows how runs really ended**: the last 60 as bars (height the time,
+  colour the outcome), then every run by day with its reason, lines, time and cost.
+
 ### Changed
 
+- **The board gives the conversation more room**: a one-line session header, a composer that stays
+  in reach on a phone, and a start page that lists the latest runs. The Journal, Memory and past
+  runs share the board's look.
 - **A memory note can be proven by a test, even one its own session wrote.** A claim was grounded
   only when its check was a verify line, word for word. A verify line that runs a whole suite
   names no test, and a model proves its claim with a test it just wrote: on our bench, 22 notes of
@@ -22,6 +34,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   that file unchanged grounds it (`grounded later`).
 
 ### Fixed
+
+- **A pass says only what it proved.** The board said "your verify line ran green" for every pass,
+  and the terminal drew an unchecked one in green. Now a pass by a `Done when` list names the list,
+  one with no check is amber, and an ask that changed no file is *Answered*, not *Landed*, in the
+  metrics too: the landed share no longer counts questions.
+- **The Runs page no longer calls a failed run "ended"**, nor counts it among those that ended well.
+- **No sandbox is no longer drawn in green** in the terminal's opening lines.
+- **The board's conversation opens at its end** and stays where you scroll it.
+- **A cost with no known price reads "unpriced"** on the board's live run, never `$0.000+`.
 
 - **The metrics page fits its window.** A table wider than its card pushed past it, cut off on a
   phone, and could widen the whole page. Each table now scrolls inside its card, and a card may

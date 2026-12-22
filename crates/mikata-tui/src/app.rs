@@ -275,6 +275,8 @@ pub struct Model {
     pub before_chat: Option<View>,
     /// Every thought shown whole and plain (ctrl+o).
     pub thinking: bool,
+    /// The command chosen in the list a `/` opens ([`crate::commands`]).
+    pub command: usize,
 }
 
 /// How much of the frame is drawn round the conversation, switched while the session runs.
@@ -354,9 +356,6 @@ pub(crate) struct Hits {
     pub cells: Vec<Vec<String>>,
 }
 
-/// The commands typed with a slash.
-pub const COMMANDS: &str = "/send <text> steer the running turn · /wrong <what is wrong> say the last answer was wrong · /withdraw [note] take it back · /units list the units · /unit on|off <id> · /plugin load|unload <id> · /plugin swap <old> <new> · /waive <landing> <reason> waive a Dark Elf challenge · /context [tokens] the context line · /theme <name> [dark|light|studio] · /view light|advanced|focus · /clear · /quit · F2 next view · ctrl+l chat only · ctrl+o every thought · ctrl+b sidebar · alt+↑↓ pick a card · ctrl+t expand it · a click on a sidebar title folds it";
-
 impl Model {
     /// A model for a session of `header`, in `variant`, at `size`.
     #[must_use]
@@ -394,6 +393,7 @@ impl Model {
             view: View::default(),
             before_chat: None,
             thinking: false,
+            command: 0,
         }
     }
 
@@ -685,7 +685,10 @@ fn status(m: &mut Model, event: &Event) {
             m.activity.ended = true;
         }
         Event::GateVerdict {
-            verdict, unchecked, ..
+            verdict,
+            unchecked,
+            changed,
+            ..
         } => {
             let t = &m.theme;
             let (word, hue) = match verdict.as_str() {
@@ -696,7 +699,12 @@ fn status(m: &mut Model, event: &Event) {
                 _ => ("fail", t.p.alarm),
             };
             m.last = Some((
-                if verdict == "PASS" { "landed" } else { word }.to_owned(),
+                match verdict.as_str() {
+                    "PASS" if changed.is_empty() => "answered",
+                    "PASS" => "landed",
+                    _ => word,
+                }
+                .to_owned(),
                 verdict == "PASS" && !*unchecked,
             ));
             m.toast = Some(Toast::new(format!("◆ end gate {word}"), hue));
@@ -1006,6 +1014,9 @@ fn keys(m: &mut Model, key: KeyEvent, at: Instant) -> Vec<Cmd> {
     let page = usize::from(m.size.1 / 2).max(1);
     let shift = key.modifiers.contains(KeyModifiers::SHIFT);
     let alt = key.modifiers.contains(KeyModifiers::ALT);
+    if let Some(cmds) = command_keys(m, key) {
+        return cmds;
+    }
     match key.code {
         KeyCode::Char('b') if ctrl => {
             m.sidebar.open = !m.sidebar.open;
@@ -1049,12 +1060,53 @@ fn keys(m: &mut Model, key: KeyEvent, at: Instant) -> Vec<Cmd> {
         KeyCode::End if ctrl => m.viewport.update(ViewportMsg::Bottom),
         KeyCode::Char('d') if ctrl && m.input.text().is_empty() => return vec![Cmd::Quit],
         _ => {
+            // The line changed: the list of commands starts again from its first.
+            m.command = 0;
             if let Outcome::Submit(line) = m.input.update(key) {
                 return submit(m, line);
             }
         }
     }
     Vec::new()
+}
+
+/// A key while the list of commands is open: it moves in the list, completes, runs or puts the
+/// line away; `None` for a key that is the input's.
+fn command_keys(m: &mut Model, key: KeyEvent) -> Option<Vec<Cmd>> {
+    use crate::commands::{Enter, complete, enter, matching};
+    if !(key.modifiers - KeyModifiers::SHIFT).is_empty() || m.selection.is_some() {
+        return None;
+    }
+    let list = matching(m.input.text());
+    if list.is_empty() {
+        return None;
+    }
+    // A whole name leaves the arrows to the input: a line called back from the history, say.
+    let whole = list
+        .iter()
+        .any(|c| m.input.text() == format!("/{}", c.name));
+    let at = m.command.min(list.len() - 1);
+    let put = |m: &mut Model, line: &str| {
+        m.input.set(line);
+        m.command = 0;
+    };
+    match key.code {
+        KeyCode::Up if !whole => m.command = at.checked_sub(1).unwrap_or(list.len() - 1),
+        KeyCode::Down if !whole => m.command = (at + 1) % list.len(),
+        KeyCode::Tab => put(m, &complete(list[at])),
+        KeyCode::Esc => put(m, ""),
+        KeyCode::Enter if key.modifiers.is_empty() => match enter(m.input.text(), at)? {
+            Enter::Complete(line) => put(m, &line),
+            Enter::Run(line) => {
+                put(m, &line);
+                if let Outcome::Submit(line) = m.input.submit() {
+                    return Some(submit(m, line));
+                }
+            }
+        },
+        _ => return None,
+    }
+    Some(Vec::new())
 }
 
 /// A key while an approval waits: the card decides, or not yet.
@@ -1167,7 +1219,7 @@ fn submit(m: &mut Model, line: String) -> Vec<Cmd> {
         let arg = arg.trim();
         match name {
             "quit" | "exit" => return vec![Cmd::Quit],
-            "help" => m.info(COMMANDS),
+            "help" => m.info(crate::commands::help()),
             "theme" => theme(m, arg),
             "view" => match View::named(arg) {
                 Some(v) => {
@@ -1235,7 +1287,7 @@ fn submit(m: &mut Model, line: String) -> Vec<Cmd> {
                 Ok(changes) => return changes.into_iter().map(|c| Cmd::Units(Some(c))).collect(),
                 Err(usage) => m.info(usage),
             },
-            _ => m.info(format!("no command /{name}; {COMMANDS}")),
+            _ => m.info(format!("no command /{name} · type / to see them all")),
         }
         return Vec::new();
     }

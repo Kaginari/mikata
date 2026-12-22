@@ -52,6 +52,13 @@ impl TextArea {
         self.cursor += clean.len();
     }
 
+    /// The text replaced by `s`, the cursor at its end.
+    pub fn set(&mut self, s: &str) {
+        self.text.clear();
+        self.cursor = 0;
+        self.insert(s);
+    }
+
     /// Apply a key.
     pub fn update(&mut self, key: KeyEvent) -> Outcome {
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);

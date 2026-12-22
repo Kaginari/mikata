@@ -902,7 +902,11 @@ earlier ask left), the guardrails as the session runs them (a guard switched off
 time, steps, cost and context against its stress line. *Done when* and *Guardrails* fold by their
 title; the browser keeps which are folded. The header names the session by its first
 ask, with a state badge and its chips, and says *guards off* in the alarm's tone when it runs
-without one. A long session stays fast: the timeline draws its newest 200 rows (*Show earlier* adds
+without one. A landing is a card with its **receipt**: the files and lines changed, the time, the
+steps, and the verify line that held. It says only what was proved: a pass by a `Done when` list
+names the list, a pass over no change is *Answered*, a pass with no check is *Landed without
+verification*. The conversation follows its end until you scroll up; *Latest* takes you back.
+A long session stays fast: the timeline draws its newest 200 rows (*Show earlier* adds
 more) and redraws only the step an event changed.
 
 **Past runs** are read through the world's shared reader (`mikata_world::regular`: a link never
@@ -921,11 +925,11 @@ gold spine; the answer on a holo spine under `✦ <body>`, a paragraph at a time
 tool call a card coloured by its class — a look, a write and a destructive act each in their
 own colour, a command uncoloured, as the protocol carries no classifier's word —
 with the class named beside the colour, its dot (running, ok, failed, stopped), its one-line
-summary, `⎿ ok · 1.2s · +1 −1`, its output folded to 3 lines and its diff to 12, numbered from the
+summary, `└ ok · 1.2s · +1 −1`, its output folded to 3 lines and its diff to 12, numbered from the
 hunk (an `edit` numbers the string's own lines); consecutive reads, greps and globs one *explore*
 card (`read 4 files · grep 2 patterns`); a wait of a second or more before the model's first
 output one quiet line, `✓ thought for 3s` (protocol 1 carries no reasoning text, so the line holds
-the wait only); the end gate one line with its
+the wait only); the end gate one line, *Landed* (*Answered* when no file changed) or what it refused, with its
 counts, and a toast when it arrives live; a turn that ended other than by answering, one line. Above
 the composer, the activity strip says what runs now: `⣾ Running bash… · 12s · 61k tok · esc to
 stop` — thinking, writing, calling, running, compacting or waiting for approval, the turn's time and
@@ -1085,8 +1089,10 @@ The frames are drawn by the app itself: `cargo run -p mikata-tui --example frame
 |---|---|
 | header bar | Mikata, the world's repo and branch, the mode, the model, the sandbox on or off; the state on the right — `○ idle`, `● running bash 3s`, `◆ waiting for you`. Three rows with an accent line from 36 rows tall; one row below |
 | agent loop | the conversation in a panel of its own (no frame round it under 60×16): the welcome, the transcript, the activity strip and the input |
-| welcome | the card the conversation opens on: on first run it sits at the top of the conversation and scrolls away with the transcript as messages come. One title line, **◆ Mikata**, the version and the tagline; what Mikata does in four lines (one body that writes "done" down and checks it, the end gate, the split by project, memory with provenance); the world, the model, the session, **memory** and **verify** in small capitals; the first keys |
-| transcript | Slate marks your prompts in lavender and Mikata’s replies in blue. Replies support Markdown (headings, emphasis, code highlighted, lists, quotes, links, tables) with `✦`; tool cards use neutral backgrounds with muted labels for reads, lavender for writes, amber for outward acts and coral for destructive acts. **A tool card is two rows until opened**: `● bash  pytest -q  read`, then `⎿ ok · 2.0s · 412 passed · +3 lines` — the output's last line and how many it stands for, an edit's `+3 −0`, a failure's last line in alarm; a click or Ctrl+T opens its output, its numbered diff or a new file's head whole. Consecutive reads, indexes, greps and globs are one card (`read 4 files · grep 3 patterns`); the reasoning one quiet line; the end gate’s verdict with separate counts for failed and unverified checks. The first reason moves below the counts when space is tight. A long reason is clipped to the width of that row |
+| welcome | the card the conversation opens on: on first run it sits at the top of the conversation and scrolls away with the transcript as messages come. One title line, **◆ Mikata**, the version and the tagline; what Mikata does in four lines (one body that writes "done" down and checks it, the end gate, the split by project, memory with provenance); the world, the session, **memory** and **verify** in small capitals; the first keys. The model, the sandbox (in the alarm’s colour when there is none) and the mode follow it, a line each |
+| transcript | Slate marks your prompts in lavender and Mikata’s replies in blue. Replies support Markdown (headings, emphasis, code highlighted, lists, quotes, links, tables) with `✦`; tool cards use neutral backgrounds with muted labels for reads, lavender for writes, amber for outward acts and coral for destructive acts. **A tool card is two rows until opened**: `● bash  pytest -q  read`, then `└ ok · 2.0s · 412 passed · +3 lines` — the output's last line and how many it stands for, an edit's `+3 −0`, a failure's last line in alarm; a click or Ctrl+T opens its output, its numbered diff or a new file's head whole. Consecutive reads, indexes, greps and globs are one card (`read 4 files · grep 3 patterns`); the reasoning one quiet line; the end gate’s verdict with separate counts for failed and unverified checks. The first reason moves below the counts when space is tight. A long reason is clipped to the width of that row |
+| landing | the end gate's pass as a receipt: `✓ Landed`, the files and lines changed, the time, the calls, and under it what was proved. *Answered* when no file changed; *Landed, unchecked* in amber when no verify line ran |
+| commands | typing `/` lists the commands over the input, narrowed as you type: ↑↓ choose, Tab completes, Enter runs one that needs nothing more, Esc puts the line away |
 | activity strip | above the input from the frame an ask is sent until its turn ends: a spinner, the phase as a verb in a moving shimmer, the time the turn has run, its tokens |
 | Done when | the list the current ask is held to — the one its own text carries (yours, a reader's, a correction kept), else the plan's only when this ask wrote it — each line ticked once the end gate passes the answer; a list an earlier ask left in the plan is never shown as the new ask's |
 | Checks | each check the end gate holds — every verify command, *tests intact*, *duties done* — as ok, failed or no result, with its time: from the gate's latest verdict, or the body's own later run of the command; a bar of how many held |
@@ -1132,7 +1138,7 @@ one-row bars. The older words `center` and `zen` still name Advanced and Focus.
 | Ctrl+C | stop the turn, or leave when none runs |
 | 1 or y, 2 or n, 3, then Enter | answer an approval — yes, no, or no with a reason typed for the model; ↑ ↓ move the pick while the whole act shows — from no pick to No, stopping at the ends, never onto Yes unasked — and read a long act otherwise; Esc denies it |
 
-Slash commands: `/send <text>` steers the running turn at its next tool step, `/context [tokens]` says
+Slash commands (type `/` and they are listed): `/send <text>` steers the running turn at its next tool step, `/context [tokens]` says
 the context line or moves it from the next safe point for this session (8000 tokens up to 90% of the
 model's window; out of bounds is refused and said), `/theme <scheme> [dark|light|studio]`,
 `/view light|advanced|focus`, `/clear`, `/help`, `/quit`.
@@ -1372,7 +1378,7 @@ state, never a blank pane.
 | A session `#/w/<world>`, `…/s/<session>` | a header (the first ask as its title, its state — Ready, Running, Verified, Not landed —, the branch, the sandbox, the model, the mode, *Configure*, *End session*), the conversation as a timeline of steps (the human's words, each look, edit and check, the end gate's word), the composer (Enter sends; while a turn runs it queues the line for after it, as the terminal app does, and *Steer* or `/send <text>` folds words into the running turn instead; Esc or *Stop* interrupts; an observing tab may *Take over*), the queue, the approval card; beside it the **Live run**: Plan · Work · Verify · Land, the log, Done when, the guardrails, wall time, steps, cost and the context against its stress line. A first ask opens a session at its own address | *Ready in* the workspace; *Waiting for an ask…*; *This session has ended* |
 | A past run `…/r/<run>` | the transcript in the terminal's grammar, read-only, and *Resume* | *This chat is not live* |
 | Harness Builder `…/builder`, Plugins `…/plugins` | every unit a session opens with as a card round the core, with a switch, its version and an icon; a legend; a profile to start from; the model the workspace's new sessions ride (the configured one, a model the configuration names, or one typed by name) and what each ask may take — steps, minutes, the context line — each empty field showing the configuration's; the composition as a global file's `[profiles.<name>]` (copy, export) and as the `--profile` and `--units` the workspace's new sessions open with — New session, the rail's `+`, a first ask. The composition is kept in this browser per workspace; a guard switched off (`secrets`, `approval`, `gate`, `hold`) holds for the next new session only, is never kept, and that session's header says so in the alarm's tone. Plugins inspects the native units and the declared plugins, with the same switches | *Reading the harness…* |
-| Runs `…/runs` | the live sessions, then the past runs, as cards, with their totals | *No session runs now*; *No past run yet* |
+| Runs `…/runs` | the live sessions; the share of asks that landed, the median time and the spend; the last 60 runs as bars (height the time, colour how each ended); then the runs by day, each with how it ended, why it failed, its lines, time and cost | *No session runs now*; *No past run yet* |
 | Memory | notes by body, scope and standing, with confirm and wake | *No note here* |
 | Journal | `log.md`'s entries and their contents | *No journal yet* |
 | Metrics `#/metrics` | every ask of the window (`/api/insights`): headline numbers, every ask as a bar of model and tool time with how it ended, how asks end and why they stop, asks per day, models, harnesses (units on and off) and the `Done when` list compared, the tool mix, the work signals | *No ask in this window yet*; dollars never a made-up zero; what was not read, said |

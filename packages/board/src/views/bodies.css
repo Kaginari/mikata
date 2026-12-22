@@ -320,6 +320,8 @@ nav.tabs {
   text-decoration: underline;
 }
 .journal-toc-at {
+  display: inline-block;
+  min-width: 96px;
   color: var(--mn-text-muted);
 }
 .journal-entries {

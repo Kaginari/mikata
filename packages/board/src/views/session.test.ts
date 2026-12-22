@@ -2,14 +2,14 @@ import { expect, test } from 'vitest';
 import type { ChatView, DoneLine, Entry, Usage } from '../data/chat.ts';
 import { askOf, THE_ASK } from '../data/chat.ts';
 import { deskOf } from '../data/desk.ts';
+import { counted, kept, spoken } from '../data/words.ts';
 import { stages } from './run.tsx';
 import {
-  counted,
   currentList,
-  kept,
   latestTurn,
   phaseOf,
-  spoken,
+  proof,
+  receipt,
   type Turn,
   turns,
   WINDOW,
@@ -317,4 +317,55 @@ test('the phase says what the running ask does: a failed call it can repair is r
     'paused',
   );
   expect(phaseOf(view([ask])).phase).toBe('idle');
+});
+
+test('a pass says what it proved, and no more', () => {
+  const pin = "the human's pin";
+  expect(proof(1, [pin])[1]).toContain('Your verify line ran green');
+  expect(proof(1, ["2 of the reader's lines"])[1]).toContain('not by a line you pinned');
+  expect(proof(1, [])).toEqual([
+    'Landed',
+    'The end gate passed, and no test was deleted or skipped.',
+  ]);
+  // A question answered changed nothing: it is no landing, and nothing was verified.
+  expect(proof(0, [])).toEqual(['Answered', 'No file changed, so there was nothing to verify.']);
+});
+
+test("a landing's receipt counts what went through; an unchecked one has none", () => {
+  const edit = (id: string, mark: 'ok' | 'failed'): Turn['steps'][number] =>
+    ({
+      kind: 'edit',
+      key: id,
+      mark,
+      call: { id, name: 'edit', input: { path: 'a.py', old: 'one', new: 'one\ntwo' } },
+    }) as unknown as Turn['steps'][number];
+  const turn = (unchecked: boolean, verifiedBy: string[]): Turn =>
+    ({
+      key: 't',
+      began: 1_000,
+      steps: [
+        edit('1', 'ok'),
+        edit('2', 'failed'),
+        {
+          kind: 'verdict',
+          key: 'v',
+          ok: true,
+          word: 'PASS',
+          unchecked,
+          changed: ['a.py'],
+          unverified: [],
+          failures: [],
+          verifiedBy,
+          at: 30_000,
+        },
+      ],
+    }) as unknown as Turn;
+  const facts = new Map(receipt(turn(false, ["the human's pin"]), ['pytest -q', 'ruff check']));
+  expect(facts.get('Changed')).toBe('1 file');
+  expect(facts.get('Steps')).toBe('2');
+  expect(facts.get('Time')).toBe('0:29');
+  expect(facts.get('Verified by')).toBe('pytest -q +1');
+  // The pinned line is named only when it is what held.
+  expect(new Map(receipt(turn(false, []), ['pytest -q'])).has('Verified by')).toBe(false);
+  expect(receipt(turn(true, []), ['pytest -q'])).toEqual([]);
 });

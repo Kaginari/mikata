@@ -306,9 +306,12 @@ fn segment<'a>(seg: &'a [Beat], rows: &Rows<'_>, turn: &mut usize) -> Segment<'a
                     }
                 }
             }
-            Beat::Gate { verdict, .. } => {
+            Beat::Gate {
+                verdict, changed, ..
+            } => {
                 s.tally.verdicts += 1;
-                s.verdict = Some(verdict.as_str());
+                // A pass over no change landed nothing: the ask was answered.
+                s.verdict = (verdict != "PASS" || !changed.is_empty()).then_some(verdict.as_str());
             }
             Beat::End { ending } => s.ending = Some(ending.as_str()),
             _ => {}
@@ -564,6 +567,26 @@ mod tests {
         );
         assert_eq!(outcome(None, None, true).0, Outcome::Open);
         assert_eq!(outcome(None, None, false), (Outcome::Stopped, Some("cut")));
+    }
+
+    /// A question the gate passed over no change was answered: nothing landed.
+    #[test]
+    fn a_pass_over_no_change_is_no_landing() {
+        let read = |changed: &str| {
+            let journal = [
+                r#"{"beat":"ask","text":"what does it do?"}"#.to_owned(),
+                format!(
+                    r#"{{"beat":"gate","changed":[{changed}],"failures":[],"unverified":[],"verdict":"PASS"}}"#
+                ),
+                r#"{"beat":"end","ending":"answered"}"#.to_owned(),
+            ]
+            .join("\n");
+            let (beats, _) = beats(journal.as_bytes());
+            let none: [UsageRow; 0] = [];
+            asks_of("w", "r1", Timestamp(0), &beats, &Rows::of(none.iter()))[0].outcome
+        };
+        assert_eq!(read(""), Outcome::Answered);
+        assert_eq!(read(r#""a.py""#), Outcome::Landed);
     }
 
     /// A journal as the core writes one: two asks of one run, the first landed with its list,

@@ -11,6 +11,7 @@ import { memo, useCallback, useState } from 'react';
 import { type Call, classOf, type Entry, groupCounts, running, summary } from '../data/chat.ts';
 import { type Change, changeOf, type DiffLine, stat } from '../data/diff.ts';
 import { shownBody } from '../data/names';
+import { counted, kept, spoken } from '../data/words.ts';
 import { Markdown } from '../safe/Markdown.tsx';
 import { Safe } from '../safe/Safe.tsx';
 import { Glyph } from './Icon.tsx';
@@ -197,7 +198,7 @@ function Status({ call, change }: { call: Call; change: Change | undefined }) {
     return (
       <div className="tool-status">
         <span className="elbow" aria-hidden="true">
-          ⎿
+          └
         </span>{' '}
         {call.stopped ? 'stopped' : 'running…'}
       </div>
@@ -213,7 +214,7 @@ function Status({ call, change }: { call: Call; change: Change | undefined }) {
   return (
     <div className="tool-status">
       <span className="elbow" aria-hidden="true">
-        ⎿
+        └
       </span>{' '}
       <span className={o.isError ? 'word-fail' : 'word-ok'}>{o.isError ? 'failed' : 'ok'}</span>
       {parts.map((p) => (
@@ -286,7 +287,7 @@ function GroupCard({
       </header>
       <div className="tool-status">
         <span className="elbow" aria-hidden="true">
-          ⎿
+          └
         </span>{' '}
         {live ? (
           <span className="mono">
@@ -356,11 +357,11 @@ function Verdict({ e }: { e: Extract<Entry, { kind: 'verdict' }> }) {
   const [mark, word, tone] =
     e.verdict === 'PASS'
       ? e.unchecked
-        ? ['◌', 'unchecked', 'gold']
-        : ['✓', 'pass', 'ok']
+        ? ['◌', 'Landed, unchecked', 'gold']
+        : ['✓', e.changed.length > 0 ? 'Landed' : 'Answered', 'ok']
       : e.verdict === 'NOT_VERIFIED'
-        ? ['◌', 'not verified', 'gold']
-        : ['✗', 'fail', 'alarm'];
+        ? ['◌', 'end gate · not verified', 'gold']
+        : ['✗', 'end gate · fail', 'alarm'];
   const counts: string[] = [];
   if (e.changed.length > 0) counts.push(`${e.changed.length} changed`);
   if (e.failures.length > 0) counts.push(`${e.failures.length} failed`);
@@ -369,7 +370,7 @@ function Verdict({ e }: { e: Extract<Entry, { kind: 'verdict' }> }) {
   return (
     <div className="verdict">
       <span className="chip" data-verdict={tone}>
-        <Glyph glyph={mark} /> end gate · {word}
+        <Glyph glyph={mark} /> {word}
       </span>
       {counts.length > 0 && <span className="verdict-counts"> · {counts.join(' · ')}</span>}
       {first && (
@@ -404,7 +405,10 @@ export const EntryView = memo(function EntryView({
           </div>
         </div>
       );
-    case 'assistant':
+    case 'assistant': {
+      const text = spoken(e.text);
+      // Only the harness's own lines: nothing was said.
+      if (text.trim() === '') return null;
       return (
         <div className={e.head ? 'msg msg-body' : 'msg msg-body msg-cont'}>
           {e.head && (
@@ -415,9 +419,10 @@ export const EntryView = memo(function EntryView({
               <Safe text={me || 'the body'} />
             </span>
           )}
-          <Markdown text={e.text} />
+          <Markdown text={text} />
         </div>
       );
+    }
     case 'tool':
       return <ToolCard call={e.call} open={open} onToggle={toggle} />;
     case 'group':
@@ -436,12 +441,20 @@ export const EntryView = memo(function EntryView({
           <Safe text={e.text} lines />
         </div>
       );
-    case 'warning':
-      return (
+    case 'warning': {
+      // The memory's own account of a turn is no warning.
+      const plain = kept(e.text);
+      return plain ? (
+        <div className="line line-note">
+          <span aria-hidden="true">ℹ </span>
+          <Safe text={plain} />
+        </div>
+      ) : (
         <div className="line line-warn">
-          <span className="line-mark">⚠ warning</span> <Safe text={e.text} lines />
+          <span className="line-mark">⚠ warning</span> <Safe text={counted(e.text)} lines />
         </div>
       );
+    }
     case 'changes':
       return <Changes text={e.text} />;
     case 'verdict':

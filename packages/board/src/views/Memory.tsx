@@ -5,6 +5,7 @@
  * names the note. Every word a note holds is a body's: shown through `<Safe>`, granting nothing.
  */
 import type { BoardWorld, MemoryNote, NoteScope, NoteStanding } from '@mikata/protocol';
+import { Database } from 'lucide-react';
 import { useState } from 'react';
 import {
   confirmNote,
@@ -18,6 +19,7 @@ import { Safe } from '../safe/Safe.tsx';
 import { Confirm } from '../ui/Confirm.tsx';
 import { Empty } from '../ui/Empty.tsx';
 import { Mark, type Tone } from '../ui/Mark.tsx';
+import { PageHead } from '../ui/PageHead.tsx';
 import './knowledge.css';
 
 /** How each standing is drawn: a glyph, a tone and its words. */
@@ -291,14 +293,12 @@ export function MemoryView({ w }: { w: BoardWorld }) {
   const creatures = m ? [...new Set(m.creatures.map((c) => c.creature))] : [];
   return (
     <div className="page page-wide">
-      <header className="page-head">
-        <h1 className="page-title">
-          Memory
-          <span className="page-crumb">
-            <Safe text={w.name} />
-          </span>
-        </h1>
-      </header>
+      <PageHead
+        icon={Database}
+        place={w.name}
+        title="Memory"
+        sub="What Mikata noted while it worked. A note counts once a check, you or a second voice backs it."
+      />
       {m && <Standing m={m} />}
       <fieldset className="filters">
         <legend className="visually-hidden">Filter the notes</legend>

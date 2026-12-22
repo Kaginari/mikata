@@ -172,7 +172,7 @@ fn the_ask_is_a_raised_panel_with_room_and_a_footer() {
     let rows: Vec<&str> = scr.lines().collect();
     let at = rows
         .iter()
-        .position(|l| l.contains("ask, or /help"))
+        .position(|l| l.contains("ask, or / for commands"))
         .expect("the prompt");
     // A solid card, as a sent line is: its lip, its bar, no label drawn on it.
     assert!(!scr.contains("╭─ ASK"), "{scr}");
@@ -549,7 +549,7 @@ fn a_call_has_its_card_from_its_first_byte() {
     );
     let scr = screen(&mut m, 100, 32);
     assert!(
-        scr.contains("⣾ bash") && scr.contains("⎿ running…"),
+        scr.contains("⣾ bash") && scr.contains("└ running…"),
         "{scr}"
     );
     update(
@@ -591,7 +591,7 @@ fn a_call_has_its_card_from_its_first_byte() {
     );
     let scr = screen(&mut m, 100, 32);
     assert!(scr.contains("● bash  pytest -q tests/  read"), "{scr}");
-    assert!(scr.contains("⎿ ok · 2.5s · 3 passed"), "{scr}");
+    assert!(scr.contains("└ ok · 2.5s · 3 passed"), "{scr}");
 }
 
 #[test]
@@ -619,7 +619,7 @@ fn looks_in_a_row_are_one_compact_card() {
     look(&mut m, "3", "grep", json!({"pattern": "collate"}));
     let scr = screen(&mut m, 100, 32);
     assert!(scr.contains("read 2 files · grep 1 pattern"), "{scr}");
-    assert!(scr.contains("⎿ grep collate"), "the one running:\n{scr}");
+    assert!(scr.contains("└ grep collate"), "the one running:\n{scr}");
     for id in ["1", "2", "3"] {
         ev(
             &mut m,
@@ -689,7 +689,7 @@ fn large_output_stays_folded() {
     );
     // Folded, the card is two rows: the last line, and how many it stands for.
     let scr = screen(&mut m, 100, 40);
-    assert!(scr.contains("⎿ ok · 0ms · line 500 · +499 lines"), "{scr}");
+    assert!(scr.contains("└ ok · 0ms · line 500 · +499 lines"), "{scr}");
     assert!(
         !scr.contains("line 3\n") && !scr.contains("line 499"),
         "{scr}"
@@ -962,7 +962,7 @@ fn a_turn_frame_by_frame() {
         !frames[4].1.contains("thought for"),
         "a finished thought folds away"
     );
-    assert!(frames[5].1.contains("✓ end gate · pass"));
+    assert!(frames[5].1.contains("✓ Answered"));
     assert!(frames[6].1.contains("⚠ Approval required"));
 }
 
@@ -1060,8 +1060,8 @@ fn a_group_with_a_stopped_call_says_so() {
         },
     );
     let scr = screen(&mut m, 100, 32);
-    assert!(scr.contains("⎿ 1 stopped"), "{scr}");
-    assert!(!scr.contains("⎿ ok"), "{scr}");
+    assert!(scr.contains("└ 1 stopped"), "{scr}");
+    assert!(!scr.contains("└ ok"), "{scr}");
 }
 
 #[test]
@@ -1294,7 +1294,10 @@ fn the_stepper_and_the_files_follow_the_turn() {
         scr.contains(" M  src/a.py") && scr.contains("+2 −1"),
         "{scr}"
     );
-    assert!(scr.contains("✓ end gate · pass"), "the banner:\n{scr}");
+    assert!(
+        scr.contains("✓ Landed    1 file   +2   −1"),
+        "the banner:\n{scr}"
+    );
 }
 
 /// ctrl+o shows every thought whole, in the page's own ink; again, folds them.
