@@ -273,6 +273,9 @@ code {
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 12px;
 }
+.panel-wide {
+  grid-column: 1 / -1;
+}
 .panel {
   display: flex;
   flex-direction: column;
@@ -481,4 +484,65 @@ code {
 }
 .signed-out-card .hint {
   margin: 16px 0 0;
+}
+
+/* Integrations' tables: each scrolls inside its card */
+.table-scroll {
+  overflow-x: auto;
+  border-radius: 8px;
+}
+.table-scroll:focus-visible {
+  outline: 2px solid var(--mn-holo);
+  outline-offset: 2px;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.table th,
+.table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--mn-line);
+  text-align: left;
+  vertical-align: top;
+}
+/* A cell keeps its words whole; a table too wide scrolls. */
+.table .safe {
+  overflow-wrap: break-word;
+}
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.table thead th {
+  color: var(--mn-text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.table tbody th {
+  font-weight: 600;
+}
+.hole-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+.howto {
+  margin-top: 4px;
+  font-size: 13.5px;
+}
+.howto summary {
+  color: var(--mn-holo);
+  cursor: pointer;
+}
+.howto-text {
+  margin: 8px 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: var(--mn-radius);
+  background: var(--mn-panel-raised);
 }

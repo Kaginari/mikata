@@ -8,7 +8,7 @@
 import './metrics.css';
 import type { BoardIntegrations, ConfigView } from '@mikata/protocol';
 import { Plug } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { keyFileWords, keyWords, useIntegrations } from '../data/integrations.ts';
 import { Safe } from '../safe/Safe.tsx';
 import type { Choice } from '../theme.ts';
@@ -62,6 +62,16 @@ const ADD_BENCH = `# ~/.config/mikata/config.toml
 [board]
 bench_results = "/home/you/kaginari/bench/results"`;
 
+/** A table that scrolls in its card when it is wider: with the keys too. */
+function Scroll({ of, children }: { of: string; children: ReactNode }) {
+  return (
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a wide table scrolls with the keys
+    <section className="table-scroll" aria-label={`${of}, the table`} tabIndex={0}>
+      {children}
+    </section>
+  );
+}
+
 function hidden(v: string | null) {
   return v === null ? <span className="panel-note">hidden</span> : <Safe text={v} />;
 }
@@ -80,7 +90,7 @@ function Config({ c }: { c: ConfigView }) {
     <>
       <section className="panel panel-wide" aria-label="Providers">
         <h2 className="panel-title">Providers</h2>
-        <div className="table-scroll">
+        <Scroll of="Providers">
           <table className="table">
             <thead>
               <tr>
@@ -121,12 +131,12 @@ function Config({ c }: { c: ConfigView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </Scroll>
         <HowTo title="How to add a provider" text={ADD_PROVIDER} />
       </section>
       <section className="panel panel-wide" aria-label="Models">
         <h2 className="panel-title">Models and prices</h2>
-        <div className="table-scroll">
+        <Scroll of="Models and prices">
           <table className="table">
             <thead>
               <tr>
@@ -161,7 +171,7 @@ function Config({ c }: { c: ConfigView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </Scroll>
       </section>
       <section className="panel panel-wide" aria-label="MCP servers">
         <h2 className="panel-title">MCP servers</h2>
@@ -174,7 +184,7 @@ function Config({ c }: { c: ConfigView }) {
             Not configured: no MCP server is declared in your global file.
           </p>
         ) : (
-          <div className="table-scroll">
+          <Scroll of="MCP servers">
             <table className="table">
               <thead>
                 <tr>
@@ -228,7 +238,7 @@ function Config({ c }: { c: ConfigView }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Scroll>
         )}
         <HowTo title="How to add an MCP server" text={ADD_MCP} />
       </section>
@@ -255,7 +265,7 @@ function Config({ c }: { c: ConfigView }) {
       </section>
       <section className="panel panel-wide" aria-label="Effective configuration">
         <h2 className="panel-title">Effective configuration</h2>
-        <div className="table-scroll">
+        <Scroll of="Effective configuration">
           <table className="table">
             <thead>
               <tr>
@@ -283,7 +293,7 @@ function Config({ c }: { c: ConfigView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </Scroll>
       </section>
     </>
   );

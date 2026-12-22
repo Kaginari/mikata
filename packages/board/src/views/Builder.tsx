@@ -13,6 +13,7 @@ import {
   Code,
   Copy,
   Download,
+  FlaskConical,
   Gauge,
   GitCompare,
   KeyRound,
@@ -26,6 +27,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Shrink,
+  SquareTerminal,
   Swords,
   UserCheck,
 } from 'lucide-react';
@@ -89,6 +91,12 @@ const NATIVE: Record<string, { name: string; about: string; icon: LucideIcon }> 
   fold: { name: 'Folding', about: 'Compact old tool output.', icon: Shrink },
   stress: { name: 'Stress signals', about: 'Detect repeated or stalled work.', icon: Gauge },
   returns: { name: 'Returns', about: 'Read the tree back after each act.', icon: RotateCcw },
+  tests: {
+    name: 'Tests toolbox',
+    about: "Run the project's tests its own way.",
+    icon: FlaskConical,
+  },
+  try: { name: 'Try toolbox', about: "Run a snippet at the project's root.", icon: SquareTerminal },
 };
 
 /** The cards' order round the core: half on the left, the rest on the right. */
@@ -106,6 +114,8 @@ const ORDER = [
   'fold',
   'stress',
   'returns',
+  'tests',
+  'try',
 ];
 
 export const rank = (id: string) => {
@@ -117,7 +127,7 @@ export function described(u: BoardUnit) {
   return (
     NATIVE[u.id] ?? {
       name: u.id.replace(/^plugin:/, ''),
-      about: "A plugin from the human's global file.",
+      about: u.kind === 'plugin' ? 'A plugin your global file declares.' : 'A unit of this build.',
       icon: Puzzle,
     }
   );
@@ -735,9 +745,8 @@ function Builder({ w, chats }: { w: BoardWorld; chats: Chats }) {
             <div className="bapp-stack">{h.units.slice(half).map(card)}</div>
           </div>
           <ul className="bapp-legend" aria-label="Legend">
-            <li data-kind="native">Native unit</li>
-            <li data-kind="plugin">External plugin</li>
-            <li data-kind="off">Disabled</li>
+            <li data-kind="on">On</li>
+            <li data-kind="off">Off</li>
           </ul>
           <div className="bapp-confpanel">
             <div className="bapp-tabs">

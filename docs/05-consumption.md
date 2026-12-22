@@ -114,7 +114,8 @@ from a lab body also names its `commission`.)
 
 When the provider reports what it charged for the call — OpenRouter's `usage.cost`, a number of
 dollars, `0` on a free model — the row keeps it as `reportedCost`, beside `usd`, Mikata's own
-estimate from its price tables; neither replaces the other. A provider that reports none leaves
+estimate from its price tables; neither replaces the other in the row. The live cost, the runs and
+the metrics show the estimate, and the provider's charge where the model has no price. A provider that reports none leaves
 the field out. A server that reports no usage at all (Ollama when `stream_options` is not sent) leaves
 the call's tokens unknown: the client estimates them at their worst from the bytes sent and
 answered (about four bytes a token), the row says `"estimated":true`, its `wt` weighs the
@@ -192,8 +193,8 @@ Two meters, one implementation each, never confused:
 - **spend** — every class of every call, summed. Budgets and caps read it, in weighted tokens.
 
 Prices are `[models."<id>"]` tables in TOML — `input`, `output`, `cache-read` and `cache-write`,
-all four required, in dollars per million tokens — layered model by model from the binary's table
-and config (a config row replaces the whole row). The cache prices are never derived from the
+all four required, in dollars per million tokens — in the binary's table. Your configuration takes
+no price row today: one is a hole, *not a key Mikata knows*. The cache prices are never derived from the
 input price: the read multiple differs by model, a tenth on some and a twentieth or less on the
 newest. Mikata marks only 5-minute cache breakpoints; a reply that reports 1-hour cache writes
 (priced at 2× input) carries a warning on its response, since the ledger prices every write at the

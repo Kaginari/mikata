@@ -1773,14 +1773,13 @@ body:has(.approval-backdrop) .pf :not(.approval-backdrop, .approval-backdrop *):
 .bapp-legend li::before {
   content: "";
   width: 22px;
-  height: 0;
-  border-top: 2px solid var(--mn-edge-native);
-}
-.bapp-legend li[data-kind="plugin"]::before {
-  border-top-color: var(--mn-edge-plugin);
+  height: 2px;
+  background: linear-gradient(90deg, var(--mn-hot), var(--mn-amber));
 }
 .bapp-legend li[data-kind="off"]::before {
+  height: 0;
   border-top: 2px dashed var(--mn-edge-disabled);
+  background: none;
 }
 .bapp-tabs > b {
   display: inline-flex;

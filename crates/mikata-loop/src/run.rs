@@ -1231,7 +1231,8 @@ impl Run {
         if let Some(see) = &self.observer {
             see(&Seen::Usage {
                 usage: row.usage,
-                usd: row.usd,
+                // Unpriced here, the provider's own charge: what the runs and the metrics read.
+                usd: row.usd.or(row.reported_cost),
                 wt: row.wt,
                 spent_wt: self.spent_wt,
                 occupancy: self.last_occupancy,
@@ -6121,6 +6122,57 @@ in (Error: Cannot find module './x.js'), before it reaches your work.",
 
     fn thinks(m: &mikata_provider::Message) -> bool {
         m.content.iter().any(|b| matches!(b, Block::Opaque(_)))
+    }
+
+    /// A model with no price here shows the provider's own charge as it is spent; one the provider
+    /// says nothing of stays unpriced, never `$0`.
+    #[tokio::test]
+    async fn an_unpriced_call_shows_what_the_provider_charged() {
+        let root = std::env::temp_dir().join(format!("mikata-charge-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("world")).unwrap();
+        let charged = Response {
+            reported_cost: Some(0.002),
+            ..thought(said("one"), StopReason::EndTurn)
+        };
+        let silent = thought(said("two"), StopReason::EndTurn);
+        let setup = Setup {
+            model: Arc::new(ScriptedModel::new([Ok(charged), Ok(silent)])),
+            tools: registry(),
+            cx: Context::new(Race::Slime, root.join("world"), &["."])
+                .with_sandbox(Sandbox::None("unit test".into()))
+                .with_unguarded(true),
+            journal: Journal::new(root.join("run.jsonl")),
+            ledger: None,
+            prices: mikata_ledger::Prices::default(),
+            caller: Caller {
+                session: "s".into(),
+                run: "r".into(),
+                body: "slime-test".into(),
+                race: "slime".into(),
+                commission: None,
+                prefix: 0,
+            },
+        };
+        let body = Body {
+            name: "slime-test".into(),
+            race: Race::Slime,
+            model: "m".into(),
+            system: "You are a test body.".into(),
+        };
+        let shown = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let sink = shown.clone();
+        let mut run = Run::new(body, Limits::for_race(Race::Slime), setup).with_observer(Arc::new(
+            move |seen: &crate::Seen| {
+                if let crate::Seen::Usage { usd, .. } = seen {
+                    sink.lock().unwrap().push(*usd);
+                }
+            },
+        ));
+        let mut quiet = |_| {};
+        run.ask("first", &mut quiet).await;
+        run.ask("second", &mut quiet).await;
+        assert_eq!(*shown.lock().unwrap(), [Some(0.002), None]);
     }
 
     /// A prefix that moved with nothing to explain it is said, and the thinking is stripped from

@@ -197,7 +197,7 @@ export function summarize(asks: readonly InsightAsk[]): Summary {
   };
 }
 
-/** What a whole run did: its asks' sums, and how its last ask ended. */
+/** What a whole run did: its asks' sums, and how its last ask that did more than answer ended. */
 export interface RunSum {
   outcome: Outcome;
   asks: number;
@@ -214,12 +214,15 @@ export function byRun(asks: readonly InsightAsk[], world: string): Map<string, R
   for (const a of asks) if (a.world === world) m.set(a.run, [...(m.get(a.run) ?? []), a]);
   return new Map(
     [...m].map(([run, xs]): [string, RunSum] => {
-      const last = xs.reduce((x, y) => (y.n > x.n ? y : x));
+      const latest = (of: InsightAsk[]) => of.reduce((x, y) => (y.n > x.n ? y : x));
+      const last = latest(xs);
+      // A question asked after a landing undoes nothing: the run still landed.
+      const acts = xs.filter((a) => a.outcome !== 'answered');
       const s = summarize(xs);
       return [
         run,
         {
-          outcome: last.outcome,
+          outcome: (acts.length > 0 ? latest(acts) : last).outcome,
           asks: xs.length,
           secs: xs.reduce((t, a) => t + secs(a), 0),
           usd: s.usd,

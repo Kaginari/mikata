@@ -21,6 +21,18 @@ test('the asks of one run are summed, and the last one says how it ended', () =>
   expect(sums.get(base.run)).toMatchObject({ asks: 2, outcome: 'failed' });
 });
 
+test('a question after the work leaves the run as the work ended', () => {
+  const base = fixtureInsights.asks[0] as InsightAsk;
+  const ended = (...outcomes: InsightAsk['outcome'][]) =>
+    byRun(
+      outcomes.map((outcome, i) => ({ ...base, n: i + 1, outcome })),
+      base.world,
+    ).get(base.run)?.outcome;
+  expect(ended('landed', 'answered')).toBe('landed');
+  expect(ended('failed', 'answered')).toBe('failed');
+  expect(ended('answered', 'answered')).toBe('answered');
+});
+
 test('a run that failed is never read as fine, summed or not', () => {
   const run = (why: string, state = 'past') => ({ why, state }) as BoardRun;
   expect(endOf(run('failed: 404'), undefined)).toBe('failed');

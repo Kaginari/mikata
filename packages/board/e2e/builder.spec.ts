@@ -135,7 +135,9 @@ test('the builder composes the harness new sessions open with, and keeps it', as
   });
   // The builder as the picture draws it: the graph, its legend, the TOML; no run of its own.
   await expect(page.getByRole('heading', { name: 'Harness Builder', level: 1 })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Legend' })).toContainText('External plugin');
+  await expect(page.getByRole('list', { name: 'Legend' })).toContainText('Off');
+  // The build's own toolboxes are named as units of the build, never as the human's plugins.
+  await expect(page.getByText("A plugin from the human's global file.")).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Start run/ })).toHaveCount(0);
   await expect(page.getByRole('switch', { name: 'Memory: on' })).toBeVisible();
   // A switch flipped: the composition says it, and the rail's status counts it.

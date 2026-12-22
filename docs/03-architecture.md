@@ -453,9 +453,8 @@ holds no `.mikata/` of its own (a link to the directory is followed, so a link w
 gone is missing; a `.mikata` that is a link out is not the world's own). When the board first
 sees one missing it keeps the time in `$XDG_STATE_HOME/mikata/board/missing.json`, the human's
 state; a world that comes back is live again and its record is dropped. `/api/worlds`, the
-worlds page, the rail, the palette and the metrics of `all` show only the live worlds; the
-missing ones wait folded under them, *Missing (N)*, each with its path, *missing since …* and the
-`board forget` that drops it. `mikatad board prune [--dry-run]` forgets every missing world —
+rail, the palette and the metrics of `all` show only the live worlds; the address of a missing one
+still opens a page with its path, *missing since …* and the `board forget` that drops it. `mikatad board prune [--dry-run]` forgets every missing world —
 a `forget` row in the board's list each, and nothing else: no directory, journal or state is
 touched; `--dry-run` only names them. The same prune runs as a routine at a board's start and at
 `mikatad housekeep --heal` (plain `housekeep` names what it would forget) for the worlds missing
@@ -886,7 +885,7 @@ shows when its world is named, and everything when `worlds/changed` comes or its
 The rail lists a workspace's sessions: the live ones the bridge runs (`GET /api/sessions`), by
 their ask, with a dot while they run and *needs you* while an approval waits; then the latest past
 runs from the run journals (`GET /api/w/<id>/runs`), and *All runs*. A new session starts from the
-Harness Builder (*Start session*), from *New session* in the top bar or the rail's `+`, and opens
+Harness Builder (*Start session*) and opens
 with the composition the Builder holds for that workspace. A live session is
 `#/w/<world>/s/<session>`, a past run `#/w/<world>/r/<run>`; a stopped past run offers *Resume*,
 which posts `{"resume": "<run>"}`. The list is read on opening, when the push channel says the world
@@ -1078,11 +1077,14 @@ All themes use muted panel frames and reserve the header gradient for a thin acc
 
 #### The terminal app
 
-<img src="./img/tui/dashboard-dark.png" width="760" alt="Mikata in Light view with a completed parser change, the gate verdict, checks, files and budgets">
+<img src="./img/tui/dashboard-dark.png" width="760" alt="Mikata in Light view after a landing: the conversation with its receipt, beside the run, the checks, the files changed and the budgets">
 
-<img src="./img/tui/approval-dark.png" width="380" alt="An approval prompt for git push origin main over the dimmed session"> <img src="./img/tui/focus-dark.png" width="380" alt="The Focus view: the conversation alone, a page wide, under one-row bars">
+<img src="./img/tui/commands-dark.png" width="760" alt="A slash typed in the terminal: the commands listed over the input, one a line, each with what it does">
 
-The frames are drawn by the app itself: `cargo run -p mikata-tui --example frame -- <width> <height>
+<img src="./img/tui/approval-dark.png" width="380" alt="An approval prompt for git push origin master over the dimmed session"> <img src="./img/tui/focus-dark.png" width="380" alt="The Focus view: the conversation alone, a page wide, under one-row bars">
+
+These are recordings of the app at work. A frame of made-up events, for a design, is drawn by the
+app itself: `cargo run -p mikata-tui --example frame -- <width> <height>
 <dark|light> [scheme] [focus|zen|gate] > frame.json`, then `node tools/tui-shot.mjs frame.json out.png`.
 
 | Part | What it shows |
@@ -1206,7 +1208,6 @@ draws plain cells of the picture's background where it goes and names the pictur
 compares that with what the terminal shows. An unchanged picture is never sent again: idle or
 working, whoever works, the logo is sent once, and again only when its box moves or changes, the
 terminal is resized, or the background changes. VS Code's
-terminal, with images on, draws iTerm2's inline images.VS Code's
 terminal, with images on, draws iTerm2's inline images. A picture gone
 or moved is erased first — Kitty deletes it by id, and under Sixel and iTerm2 the cells under its
 old box are written again from the frame just drawn — then the new one is sent at its box with
@@ -1307,9 +1308,11 @@ than the work board the bodies of a session share
 Vite into static files, with no router, state or chart library. It is the platform: every
 workspace, each with many sessions at once, beside the terminal app's one.
 
-<img src="./img/board/sessions-dark.png" width="640" alt="Review of the latest ask with the gate verdict and recorded pytest output beside the live run">
+<img src="./img/board/sessions-dark.png" width="640" alt="A session on the board after a landing: the conversation with the receipt at its end (files and lines changed, time, work, what was proved), beside the live run">
 
-<img src="./img/board/builder-dark.png" width="640" alt="A real world's Harness Builder, dark: its units wired to the Mikata core, the plan and its lighter form off, a real run verified on the right">
+<img src="./img/board/builder-dark.png" width="640" alt="The Harness Builder: the build's units as cards round the Mikata core, each with a switch; the plan, its lighter form and the two toolboxes are off">
+
+<img src="./img/board/runs-dark.png" width="640" alt="The Runs page: the share of asks that landed, the median time and the spend, the last runs as bars, then each run by day with how it ended, its lines, time and cost">
 
 #### Review a run
 
@@ -1329,10 +1332,10 @@ result. Either can block an answer. **Unchecked** indicates a pass with edits bu
 command. The board marks verification as skipped in that case.
 
 Open a past run to filter its recorded transcript with the same controls. It stays read-only
-until you resume a stopped run. The two session screenshots use scripted events from the
-board’s browser tests. The terminal screenshots use the frame example above.
+until you resume a stopped run. The pictures of the board and of the terminal on this page are of
+real sessions, with DeepSeek V4 Flash, in a small demo project.
 
-<img src="./img/board/conversation-dark.png" width="640" alt="Conversation showing an earlier parser change and the latest ask running a documentation build">
+<img src="./img/board/review-dark.png" width="640" alt="The Review view of the same session: the latest ask, the gate's verdict, and the commands it ran with their recorded output">
 
 #### Board layout
 
@@ -1344,10 +1347,10 @@ are separate choices. Auto follows the system. The board keeps both choices in t
 **The frame.** One frame for every page (`src/ui/Platform.tsx`, `src/platform.css`). The **top
 bar** uses a thin accent line on Slate and in all agent sessions. Other palettes use a gradient on the remaining pages. It shows Mikata's mark, the workspace's pages as tabs
 (Sessions, Harness Builder, Plugins, Runs), search (⌘K), the theme (auto, light, dark, or
-studio: the dark page softer, the session calm, the Builder in its colours) and *New session*. The
+studio: the dark page softer, the session calm, the Builder in its colours). The
 **rail** below it is glass cards: the workspace (a picker of every world the board knows, its
-path, and its pages: Agent sessions, Harness Builder, Plugins, Run journal, Memory), its
-sessions (the live ones, then the latest runs, `+` for a new one), the runtime's state (the
+path, and its pages: Agent sessions, Harness Builder, Plugins, Runs, Run journal, Memory), its
+sessions (the live ones, then the latest runs), the runtime's state (the
 harness, the profile and the units new sessions open with, the live sessions) and the board's own pages (Metrics, Integrations,
 Settings). The **page** fills the rest and rises in as it changes. Below 860 px the tabs fold
 into the rail and the rail is a drawer behind the menu button; a link followed or the scrim
@@ -1360,7 +1363,7 @@ address, so a link, a reload or the back button lands where it was:
 | Address | View |
 |---|---|
 | `#/` | the workspace worked in last |
-| `#/w/<world>` | its newest live session, or a new one at the first ask |
+| `#/w/<world>` | the start page: *Start session*, and the latest runs |
 | `#/w/<world>/s/<session>` | a live session |
 | `#/w/<world>/r/<run>` | a past run, read-only |
 | `#/w/<world>/<builder\|plugins>` | the Harness Builder and the plugin inspector |
@@ -1375,9 +1378,9 @@ state, never a blank pane.
 
 | Page | Shows | Empty, loading, silent |
 |---|---|---|
-| A session `#/w/<world>`, `…/s/<session>` | a header (the first ask as its title, its state — Ready, Running, Verified, Not landed —, the branch, the sandbox, the model, the mode, *Configure*, *End session*), the conversation as a timeline of steps (the human's words, each look, edit and check, the end gate's word), the composer (Enter sends; while a turn runs it queues the line for after it, as the terminal app does, and *Steer* or `/send <text>` folds words into the running turn instead; Esc or *Stop* interrupts; an observing tab may *Take over*), the queue, the approval card; beside it the **Live run**: Plan · Work · Verify · Land, the log, Done when, the guardrails, wall time, steps, cost and the context against its stress line. A first ask opens a session at its own address | *Ready in* the workspace; *Waiting for an ask…*; *This session has ended* |
+| A session `#/w/<world>`, `…/s/<session>` | a header (the first ask as its title, its state — Ready, Running, Verified, Not landed —, the branch, the sandbox, the model, the mode, *Configure*, *End session*), the conversation as a timeline of steps (the human's words, each look, edit and check, the end gate's word), the composer (Enter sends; while a turn runs it queues the line for after it, as the terminal app does, and *Steer* or `/send <text>` folds words into the running turn instead; Esc or *Stop* interrupts; an observing tab may *Take over*), the queue, the approval card; beside it the **Live run**: Plan · Work · Verify · Land, the log, Done when, the guardrails, wall time, steps, cost and the context against its stress line | *Ready in* the workspace; *Waiting for an ask…*; *This session has ended* |
 | A past run `…/r/<run>` | the transcript in the terminal's grammar, read-only, and *Resume* | *This chat is not live* |
-| Harness Builder `…/builder`, Plugins `…/plugins` | every unit a session opens with as a card round the core, with a switch, its version and an icon; a legend; a profile to start from; the model the workspace's new sessions ride (the configured one, a model the configuration names, or one typed by name) and what each ask may take — steps, minutes, the context line — each empty field showing the configuration's; the composition as a global file's `[profiles.<name>]` (copy, export) and as the `--profile` and `--units` the workspace's new sessions open with — New session, the rail's `+`, a first ask. The composition is kept in this browser per workspace; a guard switched off (`secrets`, `approval`, `gate`, `hold`) holds for the next new session only, is never kept, and that session's header says so in the alarm's tone. Plugins inspects the native units and the declared plugins, with the same switches | *Reading the harness…* |
+| Harness Builder `…/builder`, Plugins `…/plugins` | every unit a session opens with as a card round the core, with a switch, its version and an icon; a legend; a profile to start from; the model the workspace's new sessions ride (the configured one, a model the configuration names, or one typed by name) and what each ask may take — steps, minutes, the context line — each empty field showing the configuration's; the composition as a global file's `[profiles.<name>]` (copy, export) and as the `--profile` and `--units` the workspace's new sessions open with, at *Start session*. The composition is kept in this browser per workspace; a guard switched off (`secrets`, `approval`, `gate`, `hold`) holds for the next new session only, is never kept, and that session's header says so in the alarm's tone. Plugins inspects the native units and the declared plugins, with the same switches | *Reading the harness…* |
 | Runs `…/runs` | the live sessions; the share of asks that landed, the median time and the spend; the last 60 runs as bars (height the time, colour how each ended); then the runs by day, each with how it ended, why it failed, its lines, time and cost | *No session runs now*; *No past run yet* |
 | Memory | notes by body, scope and standing, with confirm and wake | *No note here* |
 | Journal | `log.md`'s entries and their contents | *No journal yet* |
@@ -1387,8 +1390,7 @@ state, never a blank pane.
 Every page loads the same way — *Loading …* in the centre, never a blank pane — and a reread that
 fails keeps what was shown, said to be stale.
 
-**The command palette** (⌘K on a Mac, Ctrl+K elsewhere, or *Search* in the rail and, at phone
-width, in the top bar) jumps to a page, a world or one of its sections and tabs, or a live chat or
+**The command palette** (⌘K on a Mac, Ctrl+K elsewhere, or *Search* in the top bar) jumps to a page, a world or one of its sections and tabs, or a live chat or
 past run of the world the page is in. It is a modal dialog: the focus starts in its box and stays
 in the dialog, ↑ and ↓ move the active match, Enter goes, Esc or a click beside it closes it and
 the focus returns where it was. The match (`src/data/commands.ts`) is one pass over each
@@ -1404,15 +1406,15 @@ the rail's arrows, the palette's keys, a chat's Enter, Shift+Enter and Esc (stop
 controlling tab only), and Enter or Space on a colony node. No shortcut approves anything; an
 approval card takes only its own answers, on the card, once it is armed.
 
-**Focus and assistive technology.** The shell is landmarks — the rail a `nav`, the centre a
-`main`, the pane an `aside` — with a *Skip to the content* button first in the tab order. Every
+**Focus and assistive technology.** The shell is landmarks — the page a `main`, the rail
+and the live run each an `aside`, their links in a `nav` — with a *Skip to the content* button first in the tab order. Every
 control is labelled and every focus ring visible. In the rail, ↓ and ↑ move between its links and
 buttons, Home and End to the first and last. Two live regions, polite and assertive, outside the
 page the card makes inert, tell a screen reader once what happened: a chat's answer when a turn
 ends, and an ask arriving at the gate; the ticking activity strip is not one. A scrolling block —
 the centre, a code block, the shortcut list — takes the focus, so the keys scroll it. With
-reduced motion asked for, nothing animates: no transition, spinner or slide. Below 760 px the rail
-collapses behind the menu button and the pane is a drawer.
+reduced motion asked for, nothing animates: no transition, spinner or slide. Below 860 px the rail
+collapses behind the menu button.
 
 **Security, in short** (the board server and the chat bridge above hold the detail): the daemon
 binds loopback only and refuses any other address; remote use is an SSH port-forward,
@@ -1436,18 +1438,8 @@ side by side (landed, steps, median time, cache, dollars a landing), the tool mi
 signals (tested after the last write, failed calls, re-reads, repaired after a refusal). Every
 bar, day and row says its numbers on hover and on focus; each ending is a word and a mark beside
 its colour. It reads again when the push channel says a world changed. `/api/metrics`, the lab's
-fold (spend by race, meters, scores, the bench), still answers; the page no longer reads it: the
-totals line — `$3.12 (2 unpriced) · 1.9M wt · 40 calls ·
-in 570.0k · out 95.0k · cache read 1.1M · write 0` — then spend per day stacked by race, the
-cache hit rate per day, the burn per five minutes; the window's runs, folded from their journals
-as `mikatad runs --metrics` folds them (`board/health.rs`, read from inside the world, every
-journal bounded as the run listing's): how many tested after their last code write, the last
-gate verdicts and the endings counted, and the newest thirty runs one row each — turns and calls,
-time in the model and in tools, the re-read share, results cut short, lines written, whether a
-test ran after the last write, the verdict and the ending, the run linked to its transcript; the
-spend per race, per model and per body (input, output, cache read and write), every body's
-meters (a point with its 95% interval, or *silent since …*), the sessions, the Dark Elf's scores
-and the bench (suite, harness, model, mode, passed of valid, dollars, date). `#/integrations` is read-only: providers with their key sources (the variable,
+fold (spend by race, meters, scores, the bench), still answers; no page reads it.
+`#/integrations` is read-only: providers with their key sources (the variable,
 and the key file with its mode or why it is refused), models and
 prices, MCP servers, holes, the effective configuration with origins, the board's port; each
 section ends in a "how to add" snippet for the global file. Their data is described with the
@@ -1461,7 +1453,7 @@ bar's parts then sharing its height in proportion. Colours are the theme's token
 from the series' name, and every series is named in a legend beside it, never colour alone. Words
 a world wrote reach a chart only as escaped text in `<title>` nodes.
 
-<img src="./img/board/metrics-dark.png" width="640" alt="The metrics page of the running board, dark: the totals line, spend per day, the cache hit rate, the burn, the runs' verdicts and endings">
+<img src="./img/board/metrics-dark.png" width="640" alt="The metrics page of the running board, dark: six headline numbers, every ask as a bar of model and tool time, how asks end and why they stop">
 
 <img src="./img/board/integrations-light.png" width="640" alt="The integrations page of the running board, light: the provider with its key source, never its value; the model; MCP servers">
 
@@ -1474,18 +1466,13 @@ count, and `present` or `missing`. The page checks every row field by field; a r
 hold together is left out and counted on the page, never guessed at. Worlds sort by their latest
 session, a world never opened last.
 
-**The worlds home** gives each world a row: its status (*live*, *live in a terminal*, *idle*,
-*missing*) with its name and path, the latest session's age, then from its overview the memory
-standing (grounded, shared, unproven), the open challenges, the gate's last verdict, the latest
-session's spend (`unpriced` rather than `$0`) and the last activity — and *waiting for you* when
-the board's chats keep a gate ask. **A world's page** (`#/w/<world>`) lays its overview out in
-panels — status, last activity, memory, challenges, end gate, latest spend, meters — each footed
-with its source and whether it is the harness's (*harness*) or read in the world (*in-world,
-shown only*); an unknown field reads *unknown* with its reason. A missing world keeps its page and
-what the harness kept for it. Each overview is read from `GET /api/w/<id>` and checked field by
-field: a field that does not hold together reads as unknown, saying so. The page keeps one socket
-on `WS /ws/board`, reopened with a growing pause after a drop, and says whether updates flow;
-a reread that fails keeps what was shown, said to be stale. `vite dev` answers the API with the fixtures
+**The start page** (`#/w/<world>`) is a workspace with no session open: *Start session*, which leads
+to the Harness Builder, and its latest runs, each with how it ended. A board that knows no workspace
+says how to add one. The page of a missing world names its directory, since when it is gone, and the
+`board forget` that drops it. The page keeps one socket on `WS /ws/board`, reopened with a growing
+pause after a drop; a reread that fails keeps what was shown, said to be stale. `GET /api/w/<id>`
+still answers a world's overview (memory, challenges, the gate's last verdict, the latest spend);
+no page reads it today. `vite dev` answers the API with the fixtures
 (`src/data/fixtures.ts`), and the end-to-end tests route it to them; a unit test parses an answer
 byte for byte as the server's handler writes it.
 
@@ -2277,7 +2264,8 @@ starts and asks at fixed points of the loop.
   arms.
 - **`--profile <name>`** asks for a named composition: the build's `planned` (`+plan`, the full
   plan), `prose` (`+plan_lite`: the outputs a prose ask states, copied and checked — for a small
-  body on prose asks) and `small-fix` (`-plan`, the default since stage 13), or a
+  body on prose asks), `tests` and `try` (`+tests`, `+try`: a toolbox each, both off by default) and
+  `small-fix` (`-plan`, the default since stage 13), or a
   `[profiles.<name>] units = "…"` of the global file, which goes over the build's of the same
   name; `--units` goes over the profile.
 - **Memory remembers which unit wrote a note**: a note event may carry `unit` (`memory@1.0.0`,

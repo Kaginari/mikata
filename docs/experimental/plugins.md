@@ -298,8 +298,8 @@ hook_ms = 2000
 - **Profiles:** `[profiles.<name>] units = "-plan"` in the global file names a composition for a
   kind of work; `MIKATA_PROFILE=<name>` asks for it as a session opens, and `--units` goes over it
   (a later change to a unit wins). A profile ships in the build only when a screen earns it:
-  `small-fix` (the plan off) is the first, from stage 5; one the global file names the same goes
-  over it.
+  `small-fix` (the plan off) was the first, from stage 5; `planned`, `prose`, `tests` and `try`
+  followed. One the global file names the same goes over it.
 - **Units of the prompt** (`FramePolicy::Frame`, today `plan`, `plan_lite` and the `tests` toolbox, which adds a tool to the frame): decided as the session opens, by
   the global file, a profile or `--units`; `/unit`, `units/change` and a resume's journal never
   switch one, so the prompt and the composition always agree.
