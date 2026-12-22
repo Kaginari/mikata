@@ -203,6 +203,11 @@ xychart-beta
   passed 27 of 30, 1.4.0 25, main 27. Main cost 80% of 1.0.0's dollars a run and took 84% of its
   calls; 1.4.0, nearly the same harness, cost 92%, so a fifth off is the edge of what thirty runs
   can show. Nothing could be gained on passes: 1.0.0 already passed 27.
+- **1.5.0 loses nothing we can see against 1.4.0.** Checked before it shipped, 112 runs, each version
+  with its defaults: mathjs 28 of 30 each and sqlglot 11 of 16 against 12 with Claude Haiku 5.5,
+  goldmark 10 of 10 each with DeepSeek V4 Flash. Dollars a run came out 118%, 101% and 115% of
+  1.4.0's, which is chance: against one scripted model both builds send the same requests, run ids
+  and durations aside. This many runs show only a loss of about 15 points or more.
 - **Folding old output earlier has not paid yet.** Per call Mikata and Maki send the same
   (about 44,000 prompt tokens on mathjs with qwen, 91% of them cached); Maki takes fewer calls.
   A 40,000-token context line cut qwen's dollars to 69% on prose, but mostly through the note it
