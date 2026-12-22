@@ -156,7 +156,9 @@ A part's landing is never refused for a line, and its plan item closes as before
 another part, and the part that did its half keeps it. The Summoner's answer is where the ask is
 judged whole. Every case runs again on the work as it stands, whatever body changed it, and a
 line that failed, or a case with no result, sends the answer back with what it printed, as
-light-coding's list does. A line with no case refuses nothing: it is said unchecked. A Summoner
+light-coding's list does. A line with no case refuses nothing: it is said unchecked. When the
+Summoner runs out of steps and its Elf finishes for it, the Elf's DONE is held to the same check: a
+line that fails ends the ask at a checkpoint that names it, never as an answer. A Summoner
 that wrote no list of its own names the ask's lines in its orders.
 
 ```mermaid

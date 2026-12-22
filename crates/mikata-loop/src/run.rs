@@ -2547,6 +2547,50 @@ impl Run {
             .map_or(mikata_config::VERIFY_SECS, |g| g.verify_secs)
     }
 
+    /// The answer of a body the session handed its ask to, held to the ask's lines as the session's
+    /// own is ([`crate::requirements`]): the session stopped short, so no gate of its own judged
+    /// it, and a DONE from below is a body's word. While a case fails, or gives no result, the ask
+    /// ends at a checkpoint that names it, with the work and the report kept.
+    fn hold_the_handoff(&mut self, ending: Ending) -> Ending {
+        let Ending::Answered(text) = ending else {
+            return ending;
+        };
+        let red = if self.unit_on(crate::units::GATE) {
+            self.whole_ask()
+        } else {
+            Vec::new()
+        };
+        if red.is_empty() {
+            return Ending::Answered(text);
+        }
+        Ending::Checkpoint {
+            why: format!("requirements: {}", red.join("; ")),
+            salvage: Some(text),
+        }
+    }
+
+    /// Every line of the ask run by its own case on the work as it stands, journaled: what each
+    /// line that failed or gave no result came to. Empty when every case holds, or none is held.
+    fn whole_ask(&mut self) -> Vec<String> {
+        let Some(held) = self.held_lines() else {
+            return Vec::new();
+        };
+        let wanted = held.lines();
+        if wanted.is_empty() {
+            return Vec::new();
+        }
+        let secs = self.gate_secs();
+        let found = held.judge(&wanted, secs, &self.tools, &mut self.cx);
+        self.record(&Beat::Note {
+            text: crate::requirements::note("the whole ask, on the work as it stands", &found),
+        });
+        found
+            .iter()
+            .filter(|f| f.refuses())
+            .map(|f| format!("{} {}: {}", f.line, f.state.word(), f.said))
+            .collect()
+    }
+
     /// The held lines' cases run on the work as it stands, for `verdict` ([`crate::requirements`]).
     /// The session's own run — the coordinator — runs every line of the ask, and a case that
     /// failed or gave no result fails its answer, as light-coding's list does; whatever body
@@ -2555,43 +2599,24 @@ impl Run {
     /// refused nothing: a line may need another part. A body that hands work down runs none:
     /// its marks are read from the cases run below it.
     fn judge_the_lines(&mut self, verdict: &mut crate::gate::GateVerdict) {
-        let Some(held) = self.held_lines() else {
+        if self.caller.commission.is_none() {
+            let red = self.whole_ask();
+            let said = red.iter().map(|f| format!("{} {f}", crate::done::SAID));
+            verdict.failures.extend(said);
+            return;
+        }
+        let Some(held) = self.held_lines().filter(|_| self.commissioner.is_none()) else {
             return;
         };
-        let top = self.caller.commission.is_none();
-        let wanted = if top {
-            held.lines()
-        } else if self.commissioner.is_none() {
-            self.cx.done().to_vec()
-        } else {
-            Vec::new()
-        };
+        let wanted = self.cx.done().to_vec();
         if wanted.is_empty() {
             return;
         }
         let secs = self.gate_secs();
         let found = held.judge(&wanted, secs, &self.tools, &mut self.cx);
-        let at = if top {
-            "the whole ask, on the work as it stands"
-        } else {
-            "at this landing"
-        };
         self.record(&Beat::Note {
-            text: crate::requirements::note(at, &found),
+            text: crate::requirements::note("at this landing", &found),
         });
-        if top {
-            verdict
-                .failures
-                .extend(found.iter().filter(|f| f.refuses()).map(|f| {
-                    format!(
-                        "{} {} {}: {}",
-                        crate::done::SAID,
-                        f.line,
-                        f.state.word(),
-                        f.said
-                    )
-                }));
-        }
         verdict.cases = found;
     }
 
@@ -4330,7 +4355,8 @@ impl Run {
         let done = order
             .answer
             .is_some_and(|a| a.trim_start().starts_with("@S DONE"));
-        after_handoff(ending, report, done)
+        let ending = after_handoff(ending, report, done);
+        self.hold_the_handoff(ending)
     }
 
     /// The Kijin an outward act the shelf refused goes to, with its handoff: the one whose post
