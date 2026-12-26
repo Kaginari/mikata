@@ -658,3 +658,30 @@ fn a_swap_is_checked_against_the_units_that_stay() {
     );
     assert_eq!(reg.active(), [("old", "1"), ("next", "1")]);
 }
+
+#[test]
+fn a_refused_swap_keeps_the_quarantined_unit_whose_id_the_newcomer_has() {
+    let mut reg = Registry::new();
+    let mut cx = Cx::default();
+    let broken = |needs: bool| {
+        let m = unit("flaky");
+        let mut p = probe(if needs { m.needs("store") } else { m });
+        p.fail_start = true;
+        p
+    };
+    // It waits for the store, then fails as the store comes: quarantined, still listed.
+    load(&mut reg, &mut cx, broken(true), &[]);
+    load(
+        &mut reg,
+        &mut cx,
+        probe(unit("shop").provides("store")),
+        &[],
+    );
+    let before = [("shop", "1", Fiber::Active), ("flaky", "1", Fiber::Failed)];
+    assert_eq!(reg.fibers(), before);
+    // The store swapped for it, and it fails again: refused, and nothing changed.
+    reg.request(Change::Swap("shop".into(), broken(false).boxed(), vec![]));
+    let rows = reg.reconcile(SafePoint::Batch, &mut cx);
+    assert_eq!(ops(&rows), [(Op::Refused, "flaky")]);
+    assert_eq!(reg.fibers(), before);
+}
