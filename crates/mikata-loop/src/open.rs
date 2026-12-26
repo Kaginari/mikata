@@ -790,6 +790,9 @@ fn build(
         law,
         guts: mikata_world::guts::journal(world),
         collective,
+        requirements: (mode == Mode::Structured
+            && on_at_open(config, &composition, crate::units::REQUIREMENTS))
+        .then(Arc::default),
     });
     let session_mcp = commissioner.mcp.clone();
     let setup = Setup {

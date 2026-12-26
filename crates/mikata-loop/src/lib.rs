@@ -29,6 +29,7 @@ pub mod open;
 pub mod plugins;
 pub mod prove;
 pub mod queue_tool;
+pub mod requirements;
 pub mod resume;
 pub mod returns;
 pub mod route;
