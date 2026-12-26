@@ -20,6 +20,7 @@ import {
   Layers,
   ListChecks,
   type LucideIcon,
+  Microscope,
   PencilRuler,
   Play,
   Puzzle,
@@ -97,6 +98,11 @@ const NATIVE: Record<string, { name: string; about: string; icon: LucideIcon }> 
     icon: FlaskConical,
   },
   try: { name: 'Try toolbox', about: "Run a snippet at the project's root.", icon: SquareTerminal },
+  requirements: {
+    name: 'Held cases (lab)',
+    about: 'Structured-coding: run each line’s own case.',
+    icon: Microscope,
+  },
 };
 
 /** The cards' order round the core: half on the left, the rest on the right. */
@@ -116,6 +122,7 @@ const ORDER = [
   'returns',
   'tests',
   'try',
+  'requirements',
 ];
 
 export const rank = (id: string) => {

@@ -255,9 +255,10 @@ flowchart TD
 
 Scripted, the diagnostic that found the problem now marks a wrong file FAIL whatever the Orc
 coded (a check that reads the file, a literal, a check of another file) and the right one PASS,
-proven; a part that broke a line it did not carry is caught when the Summoner answers. Whether it
-pays is the pilot's to say: the same cross-component tasks, the chain with and without the unit,
-and light-coding, before anything else in the lab moves.
+proven; a part that broke a line it did not carry is caught when the Summoner answers. Two pilots
+have not shown that it pays: on the first the chain made no false completion for it to catch, and
+the second stopped short of its bar with no mode passing
+([the bench](../bench.md#the-modes-against-each-other)). It stays off.
 
 ### Collective-coding: the research mode
 

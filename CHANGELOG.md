@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-26
+
 ### Added
 
 - **Structured-coding, in the lab: each `Done when` line held by its own case**
@@ -19,7 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
   an order's report says proven, held (it held before the work), failed or unchecked from the
   case itself, never from an Orc's exit code. A landing is never refused for a line; the
   Summoner's answer is refused while a case fails or gives no result. In light-coding and
-  collective-coding it does nothing ([experimental modes](docs/experimental/modes.md)).
+  collective-coding it does nothing ([experimental modes](docs/experimental/modes.md)). Two pilots
+  did not show that it pays, so it stays an experiment
+  ([the bench](docs/bench.md#the-modes-against-each-other)).
 
 ### Fixed
 
@@ -1277,7 +1281,8 @@ collective-coding are kept as the lab, usable and frozen.
 - The canvases: each page's sketches drawn by tldraw's Mermaid converter as `.tldr` documents and
   light and dark SVGs in the pages, every canvas checked for script and outside links [#311].
 
-[Unreleased]: https://github.com/Kaginari/mikata/compare/v1.5.0...main
+[Unreleased]: https://github.com/Kaginari/mikata/compare/v1.5.1...main
+[1.5.1]: https://github.com/Kaginari/mikata/releases/tag/v1.5.1
 [1.5.0]: https://github.com/Kaginari/mikata/releases/tag/v1.5.0
 [1.4.0]: https://github.com/Kaginari/mikata/releases/tag/v1.4.0
 [1.3.0]: https://github.com/Kaginari/mikata/releases/tag/v1.3.0
