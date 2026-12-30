@@ -5,12 +5,13 @@
  * the `board_e2e` example). Screenshots land in test-results/screens/signin-*.png.
  */
 import { type ChildProcess, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Browser, chromium, expect, type Page, test } from '@playwright/test';
 import { fixtureWorlds } from '../src/data/fixtures.ts';
+import { endServer } from './server.ts';
 
 const screen = (file: string) =>
   fileURLToPath(new URL(`../test-results/screens/${file}.png`, import.meta.url));
@@ -120,8 +121,7 @@ test.describe('the server, refusing a page load', () => {
 
   test.afterEach(async () => {
     await browser?.close();
-    server?.kill('SIGTERM');
-    if (root) rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await endServer(server, root);
   });
 
   test('a foreign host name gets a page naming the board’s addresses', async () => {
