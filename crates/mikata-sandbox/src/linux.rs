@@ -128,6 +128,26 @@ pub fn private_tmp(dir: &Path) -> Result<(), String> {
     mount_bind(dir, "/tmp").map_err(|e| format!("{} on /tmp: {e}", dir.display()))
 }
 
+/// Where the machine keeps shared memory: a process pool's semaphores live there.
+pub const SHM: &str = "/dev/shm";
+
+/// Give the command an empty `/dev/shm` of its own, in the mount namespace [`private_tmp`] made:
+/// memory that goes with its last process. The machine's is then neither read nor written from
+/// inside. Whether it was made: where it was not, nothing may be granted there.
+#[must_use]
+pub fn private_shm() -> bool {
+    use rustix::mount::{MountFlags, mount};
+    Path::new(SHM).is_dir()
+        && mount(
+            "tmpfs",
+            SHM,
+            "tmpfs",
+            MountFlags::NOSUID | MountFlags::NODEV,
+            c"mode=1777",
+        )
+        .is_ok()
+}
+
 /// What the status line says when the command has a `/tmp` of its own.
 pub const PRIVATE_TMP: &str = "private /tmp";
 

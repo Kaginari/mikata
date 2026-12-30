@@ -208,6 +208,10 @@ xychart-beta
   goldmark 10 of 10 each with DeepSeek V4 Flash. Dollars a run came out 118%, 101% and 115% of
   1.4.0's, which is chance: against one scripted model both builds send the same requests, run ids
   and durations aside. This many runs show only a loss of about 15 points or more.
+- **Tests that start a process pool now run in the sandbox, and passes did not move.** Linux's
+  shared memory was shut to every command, so sqlglot's optimizer tests could not start in 27 of 32
+  runs. With it open to each command alone, on eight sqlglot fixes four times each with Claude Haiku
+  5.5: 22 of 32 against 24, at 94% of the dollars. No gain shown, and no harm by the line set first.
 - **Folding old output earlier has not paid yet.** Per call Mikata and Maki send the same
   (about 44,000 prompt tokens on mathjs with qwen, 91% of them cached); Maki takes fewer calls.
   A 40,000-token context line cut qwen's dollars to 69% on prose, but mostly through the note it

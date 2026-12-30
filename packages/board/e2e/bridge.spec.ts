@@ -10,11 +10,12 @@
  * (`pnpm --filter @mikata/board build`): CI does both. Locally, the test is skipped without it.
  */
 import { type ChildProcess, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { endServer } from './server.ts';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const BIN =
@@ -44,10 +45,7 @@ test.describe('the real bridge', () => {
     });
   });
 
-  test.afterEach(() => {
-    server?.kill('SIGTERM');
-    if (root) rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-  });
+  test.afterEach(() => endServer(server, root));
 
   test('a scripted session, two turns, through the real bridge', async ({ page }) => {
     test.setTimeout(90_000);
