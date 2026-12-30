@@ -737,6 +737,69 @@ fn a_command_keeps_its_tmp_files_in_a_tmp_of_its_own() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// With a `/tmp` of its own a command has its own `/dev/shm` too, where a process pool's semaphores
+/// and shared memory live: it writes there, finds nothing of the machine's, and leaves nothing.
+/// Without it the machine's stays shut.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_command_has_shared_memory_of_its_own() {
+    let s = sandbox();
+    if !s.private_tmp() || !std::path::Path::new("/dev/shm").is_dir() {
+        eprintln!("skipped: no mounts of its own here, or no /dev/shm");
+        return;
+    }
+    let root = ground_off_tmp("shm");
+    let marker = PathBuf::from(format!("/dev/shm/mikata-machine-{}", std::process::id()));
+    let left = PathBuf::from(format!("/dev/shm/mikata-command-{}", std::process::id()));
+    fs::write(&marker, "the machine's\n").unwrap();
+    let mut policy = Policy::new(
+        &root.join("world"),
+        &root.join("home"),
+        &root.join("scratch"),
+        false,
+    );
+    let run = |policy: &Policy, script: &str| {
+        let out = s
+            .command(
+                policy,
+                "/bin/bash",
+                &["--noprofile", "--norc", "-c", script],
+            )
+            .current_dir(root.join("world"))
+            .output()
+            .expect("the sandbox starts");
+        (
+            out.status.success(),
+            format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            ),
+        )
+    };
+    let write = format!(
+        "echo hi > {l} && cat {l} && ls /dev/shm",
+        l = left.display()
+    );
+    let closed = run(&policy, &write);
+    policy.tmp_at = Some(root.join("scratch/slash-tmp"));
+    let first = run(&policy, &write);
+    let second = run(&policy, "ls /dev/shm; echo end");
+    let _ = fs::remove_file(&marker);
+    let reached = left.exists();
+    let _ = fs::remove_file(&left);
+    let _ = fs::remove_dir_all(&root);
+    assert!(!closed.0, "the machine's stays shut: {}", closed.1);
+    let name = left.file_name().unwrap().to_string_lossy().into_owned();
+    assert_eq!(first, (true, format!("hi\n{name}\n")), "its own, alone");
+    assert_eq!(
+        second,
+        (true, "end\n".into()),
+        "nothing is left for the next"
+    );
+    assert!(!reached, "nothing reached the machine's");
+}
+
 /// A policy that names no `/tmp` of its own leaves the machine's where it was: out of reach.
 #[cfg(target_os = "linux")]
 #[test]
