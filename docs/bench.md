@@ -212,6 +212,15 @@ xychart-beta
   shared memory was shut to every command, so sqlglot's optimizer tests could not start in 27 of 32
   runs. With it open to each command alone, on eight sqlglot fixes four times each with Claude Haiku
   5.5: 22 of 32 against 24, at 94% of the dollars. No gain shown, and no harm by the line set first.
+- **The note of a filling context no longer ends the work.** At 75% of the context line the body was
+  told to write down what is not durable, and took it for the end. On 19 saved moments where that
+  note came (sqlglot, Claude Haiku 5.5), played again twice with each wording: with the old words 37
+  of 38 runs ended within two calls, 28 answers calling the work unfinished or handing it over; with
+  words that say first that the ask goes on, 6 ended so soon and none said so. 36 of 38 passed
+  against 28, all eight on one task. The line set first was not met as written (it counted only
+  answers given with no call at all), so this is a fix of what the note says, not a claim that
+  Mikata passes more: the note came in 24 of 176 runs. Working on costs more: $0.022 after the note
+  against $0.011.
 - **Folding old output earlier has not paid yet.** Per call Mikata and Maki send the same
   (about 44,000 prompt tokens on mathjs with qwen, 91% of them cached); Maki takes fewer calls.
   A 40,000-token context line cut qwen's dollars to 69% on prose, but mostly through the note it
