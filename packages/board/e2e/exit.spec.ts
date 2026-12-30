@@ -9,12 +9,13 @@
  * then the example; locally the suite is skipped without it.
  */
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from '@playwright/test';
 import { lowContrast } from './checks.ts';
+import { endServer } from './server.ts';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const BIN =
@@ -58,12 +59,7 @@ for (const theme of ['dark', 'light'] as const) {
       });
     });
 
-    test.afterEach(() => {
-      server?.kill('SIGTERM');
-      // The server is still ending when this runs, and may write its state once more: a delete
-      // that finds the folder not empty tries again instead of failing a test that passed.
-      if (root) rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-    });
+    test.afterEach(() => endServer(server, root));
 
     test('every world on loopback; a session; approve on the card; memory and metrics live', async ({
       page,

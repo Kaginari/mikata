@@ -3,7 +3,8 @@
 //! `--rules` reads `r`/`w` and a path, each NUL-terminated, from FILE and removes it. `--tmp`
 //! mounts DIR on `/tmp` for PROGRAM alone, in a mount namespace of its own, before anything is
 //! restricted: the harness passes it only on a machine whose probe took it, and a guard the
-//! kernel then refuses runs nothing. `--hide` mounts an empty file over FILE in that namespace
+//! kernel then refuses runs nothing. PROGRAM has an empty `/dev/shm` of its own there too, where
+//! the kernel lets it be mounted. `--hide` mounts an empty file over FILE in that namespace
 //! (a secret file inside the world, which landlock's grants cannot keep out); it needs `--tmp`,
 //! and a file that cannot be covered runs nothing.
 //!
@@ -110,8 +111,8 @@ fn main() {
 }
 
 /// Read the rules file into `rules`, then remove it: it is read once, before any restriction.
-/// The command's own mounts, in a namespace of its own: `dir` on `/tmp`, then an empty file over
-/// each of `hide`. Anything refused runs nothing — a secret is never read because a mount failed
+/// The command's own mounts, in a namespace of its own: `dir` on `/tmp`, an empty file over each of
+/// `hide`, then an empty `/dev/shm`. Anything refused runs nothing — a secret is never read because a mount failed
 /// — and `--hide` without `--tmp` has no namespace to mount in.
 #[cfg(target_os = "linux")]
 fn own_mounts(
@@ -141,6 +142,11 @@ fn own_mounts(
     // mounted directory itself, never at the folders above it where it came from. So the
     // directory is named in its own right.
     rules.write.push(dir.clone());
+    // Granted only when it is the command's own. Without it a process pool cannot start, and the
+    // command goes on as it did before: nothing secret hangs on this mount.
+    if mikata_sandbox::linux::private_shm() {
+        rules.write.push(mikata_sandbox::linux::SHM.into());
+    }
 }
 
 #[cfg(target_os = "linux")]
