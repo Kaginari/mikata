@@ -65,7 +65,7 @@ flowchart TD
       R("1.1.0<br/>what done means, held") --> R2("1.2.0<br/>a harness you compose")
       R2 --> R3("1.3.0<br/>secret files · the platform")
       R3 --> R4("1.4.0<br/>long sessions · checks that run")
-      R4 --> N(["Now · 1.5.0<br/>runs that say what they proved"])
+      R4 --> N(["Now · 1.5.1<br/>runs that say what they proved"])
       N --> M("Next<br/>a memory that pays")
       M --> F("Then<br/>a fold for long runs")
       F --> S("Later<br/>the split, wider")
@@ -85,7 +85,7 @@ flowchart TD
     style MIKATA_BG fill:#07050a,stroke:#3d2b40,color:#07050a
 ```
 
-## Now: 1.5.0, runs that say what they proved
+## Now: 1.5, runs that say what they proved
 
 1.5.0 (22 December) holds:
 
@@ -101,6 +101,9 @@ flowchart TD
   its price with DeepSeek V4 Flash ([the bench](bench.md)).
 - **A memory note can be proven by a test its own session wrote**, once a later session's checks
   pass with that test unchanged.
+
+1.5.1 (26 December) keeps a failed plugin in the list after a refused swap, and carries one lab
+unit, `requirements`, off by default ([experimental modes](experimental/modes.md)).
 
 ## Before: 1.4.0, the board for long sessions
 

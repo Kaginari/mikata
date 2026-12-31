@@ -156,10 +156,16 @@ mod tests {
         assert!(!tests.on && tests.frame, "the tests toolbox is listed, off");
         let try_it = h.units.iter().find(|u| u.id == "try").unwrap();
         assert!(!try_it.on && try_it.frame, "the try toolbox is listed, off");
+        let held = h.units.iter().find(|u| u.id == "requirements").unwrap();
+        assert!(
+            !held.on && !held.frame,
+            "the lab's held lines are listed, off"
+        );
         assert!(
             h.units
                 .iter()
-                .filter(|u| !["plan", "plan_lite", "tests", "try"].contains(&u.id.as_str()))
+                .filter(|u| !["plan", "plan_lite", "tests", "try", "requirements"]
+                    .contains(&u.id.as_str()))
                 .all(|u| u.on),
             "every other native unit is on"
         );

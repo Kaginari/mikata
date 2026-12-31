@@ -120,6 +120,7 @@ impl World {
             law: mikata_loop::Law::On,
             guts: None,
             collective: false,
+            requirements: None,
             world: self.world().canonicalize().unwrap(),
             model,
             prices: anthropic_prices().unwrap(),

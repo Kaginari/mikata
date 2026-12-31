@@ -373,6 +373,10 @@ pub struct Commissioner {
     /// Whether the session's creatures work as a collective ([`crate::collective`]): only the
     /// throne summons, its members as equals, every brief carrying the board.
     pub collective: bool,
+    /// The ask's `Done when` lines held by their own cases, with the `requirements` unit on in
+    /// structured-coding ([`crate::requirements`]): every body of the session reads it, and each
+    /// order's marks come from it. `None` with the unit off.
+    pub requirements: Option<Arc<crate::requirements::Ledger>>,
 }
 
 /// What a commission came to: the dispatcher's tool result, the weighted tokens the child spent,
@@ -1099,10 +1103,7 @@ pub(crate) async fn order(
     else {
         return refused(busy(&a.to));
     };
-    let (lines, missing) = crate::lines::pick(
-        a.names(),
-        &crate::lines::of_dispatcher(&c.world, &roster, &parent.name, cx.done()),
-    );
+    let (lines, missing) = crate::lines::pick(a.names(), &list_of(c, &roster, parent, cx));
     let told = a.told(cx, &c.world, &crate::lines::brief(&lines, &missing));
     let Some(child_cx) =
         context_for(&c.world, &roster, &a.to).map(|x| x.inherit(cx).with_done(lines))
@@ -1160,6 +1161,24 @@ pub(crate) async fn order(
     )
 }
 
+/// The list an order of `parent`'s may name its lines from ([`crate::lines::of_dispatcher`]).
+/// With the ask's lines held by their own cases ([`crate::requirements`]), a throne that wrote no
+/// list of its own names the ask's: the lines the harness holds are the ones the chain carries.
+fn list_of(
+    c: &Commissioner,
+    roster: &Roster,
+    parent: &Body,
+    cx: &Context,
+) -> Vec<crate::lines::Line> {
+    let list = crate::lines::of_dispatcher(&c.world, roster, &parent.name, cx.done());
+    match &c.requirements {
+        Some(held) if list.is_empty() && parent.race.base() == mikata_races::Race::Summoner => {
+            held.lines()
+        }
+        _ => list,
+    }
+}
+
 /// The order a child's run settles into: the dispatcher `by`'s plan item closed when its landing
 /// passed; its report, with one mark under the status line for each line the order carried, read
 /// from the gates that ran below it; what landed and was put back; and every gate verdict, for the
@@ -1190,7 +1209,7 @@ fn settled(
     // What comes back up is the list, marked by the checks that ran below the order.
     let report = crate::lines::under_status(
         &report,
-        &crate::lines::marks(a.names(), child.gate_verdicts()),
+        &crate::lines::marks(a.names(), child.gate_verdicts(), c.requirements.is_some()),
     );
     let gates = child.gate_verdicts().to_vec();
     order_of(
@@ -2194,7 +2213,8 @@ fn child_run(
         .with_manifest(manifest_for(c, roster, &name))
         .with_mcp(c.mcp.clone())
         .with_registry(c.registry.clone())
-        .with_guts(c.guts.clone());
+        .with_guts(c.guts.clone())
+        .with_requirements(c.requirements.clone());
     // What the child sees reaches the session's watcher, under the child's own name.
     if let Some(watch) = c.observer.clone() {
         let body_name = name.clone();
@@ -2617,6 +2637,7 @@ mod write_rule_tests {
             ran: lines.iter().map(|l| (*l).to_owned()).collect(),
             open: Vec::new(),
             listed: 0,
+            cases: Vec::new(),
         }
     }
 
@@ -2807,6 +2828,7 @@ mod write_rule_tests {
                 ran: vec!["cargo test".to_owned()],
                 open: Vec::new(),
                 listed: 0,
+                cases: Vec::new(),
             };
             let heading = format!("[2026-10-26T12:{i:02}:00+02:00] slime-s — gate: PASS");
             let proof = (!caught)
