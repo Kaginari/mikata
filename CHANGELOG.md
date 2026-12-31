@@ -27,9 +27,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ### Fixed
 
+- **A long ask is no longer cut short when the context fills.** At three quarters of the context line
+  the body was told to write down what it had, took that for the end, and answered with the work half
+  done. It is now told that the ask goes on, and to keep its notes in a file while it works.
 - **A refused swap no longer drops a plugin from the list.** Swapping one plugin for another that
   had already failed to start, and failed again, refused the swap and kept the first, as it should,
   but the failed one vanished instead of staying listed as failed.
+- **Tests that start a process pool run in the sandbox on Linux.** Shared memory (`/dev/shm`) was shut
+  to every command, so Python's `multiprocessing` failed with `PermissionError` before a test ran.
+  A command now has an empty `/dev/shm` of its own, where it has its own `/tmp`; the machine's is no
+  longer readable from inside ([architecture](docs/03-architecture.md#sandbox)).
 
 ## [1.5.0] - 2026-12-22
 

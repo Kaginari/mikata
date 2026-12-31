@@ -289,6 +289,11 @@ pub const CONTEXT_STRESS_PCT: u64 = 90;
 pub const STRESS_TOKENS: u64 = 150_000;
 /// The share of the stress line at which the body is told to write down what is not durable.
 pub const NOTICE_PCT: u64 = 75;
+/// What it is told then. It says first that the ask goes on: told only to write down what is left
+/// "so it survives a fresh start", bodies took it for the end, and answered with the work half done.
+pub const NOTICE: &str = "[context] The context is filling. The ask is not over: go on with the \
+work, and answer only once it is done. Beside your next step, put what you will need and is written \
+nowhere — decisions, findings, what is left — in a file under `.mikata/tmp/`.";
 /// The most files a handoff names as read.
 const FOUND_FILES: usize = 40;
 
@@ -3709,7 +3714,7 @@ impl Run {
         }
         if !self.noticed && self.last_occupancy * 100 >= line * NOTICE_PCT {
             self.noticed = true;
-            self.nudge("[context] The context is filling. Write down now what is not durable — decisions, findings, what is left — so it survives a fresh start.");
+            self.nudge(NOTICE);
         }
     }
 

@@ -1826,6 +1826,94 @@ flowchart LR
     keeps the machine's `/tmp` (an ssh agent's socket lives there) and is classified and shown
     that way; on macOS; or where the kernel refuses (Ubuntu's restricted user namespaces, most
     containers). There a write to `/tmp` is outward, as it was, and its denial names the scratch.
+    **A `/dev/shm` of the command's own.** With its `/tmp`, and under the same conditions, a
+    command gets an empty `/dev/shm`: memory mounted for it alone, gone with its last process.
+    A process pool keeps its semaphores there. Without it Python's `multiprocessing` failed with
+    `PermissionError` before any test ran: on our bench 27 of 32 runs on sqlglot met that, whose
+    optimizer tests start a pool, and answered without having run those tests as they are. The
+    machine's own `/dev/shm`, where other programs share memory, is neither read nor written from
+    inside. Where the kernel refuses the mount, nothing is granted there. On macOS, Seatbelt allows
+    shared memory and semaphores.
+
+    ```mermaid
+    ---
+    config:
+      theme: base
+      themeVariables:
+        darkMode: true
+        background: "#07050a"
+        fontFamily: "Inter, Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif"
+        fontSize: "15px"
+        primaryColor: "#3d2b40"
+        primaryTextColor: "#f5eff7"
+        primaryBorderColor: "#3d2b40"
+        secondaryColor: "#59405d"
+        secondaryTextColor: "#f5eff7"
+        secondaryBorderColor: "#59405d"
+        tertiaryColor: "#110c14"
+        tertiaryTextColor: "#f5eff7"
+        tertiaryBorderColor: "#3d2b40"
+        lineColor: "#ff168a"
+        textColor: "#f5eff7"
+        titleColor: "#f5eff7"
+        edgeLabelBackground: "#07050a"
+        clusterBkg: "#110c14"
+        clusterBorder: "#3d2b40"
+        noteBkgColor: "#332711"
+        noteTextColor: "#ffe1a8"
+        noteBorderColor: "#ffb020"
+        actorBkg: "#1b1420"
+        actorBorder: "#ff168a"
+        actorTextColor: "#f5eff7"
+        actorLineColor: "#59405d"
+        signalColor: "#ff655c"
+        signalTextColor: "#f5eff7"
+        labelBoxBkgColor: "#1b1420"
+        labelBoxBorderColor: "#ff168a"
+        labelTextColor: "#f5eff7"
+        loopTextColor: "#f5eff7"
+        activationBkgColor: "#3a0f26"
+        activationBorderColor: "#ff168a"
+        sequenceNumberColor: "#07050a"
+        transitionColor: "#ff168a"
+        transitionLabelColor: "#f5eff7"
+        stateLabelColor: "#f5eff7"
+        stateBkg: "#1b1420"
+        labelBackgroundColor: "#110c14"
+        compositeBackground: "#110c14"
+        compositeTitleBackground: "#1b1420"
+        altBackground: "#110c14"
+        specialStateColor: "#b6f542"
+        innerEndBackground: "#b6f542"
+      flowchart:
+        wrappingWidth: 240
+    ---
+    flowchart TD
+        subgraph MIKATA_BG[" "]
+          direction TB
+          CMD("a command the model runs")
+          G("mikata-guard<br/>makes its mounts, then locks itself in")
+          TMP("its own /tmp<br/>kept in the world's scratch")
+          SHM("its own /dev/shm<br/>empty, gone when it ends")
+          POOL("a process pool starts<br/>the tests run")
+          HOST[("the machine's /tmp and /dev/shm<br/>other programs' files and memory")]
+          CMD --> G
+          G --> TMP
+          G --> SHM
+          SHM --> POOL
+          G -. "out of reach" .-> HOST
+        end
+        classDef step fill:#3d2b40,stroke:#3d2b40,stroke-width:1.5px,color:#f5eff7
+        class CMD,TMP step
+        classDef core fill:#ff168a,stroke:#ff168a,stroke-width:2px,color:#07050a
+        class G core
+        classDef good fill:#b6f542,stroke:#b6f542,stroke-width:2px,color:#203008
+        class SHM,POOL good
+        classDef outside fill:#1b1420,stroke:#59405d,stroke-width:1.5px,color:#f5eff7
+        class HOST outside
+        style MIKATA_BG fill:#07050a,stroke:#3d2b40,color:#07050a
+    ```
+
     Layered, landlock refuses what it can, the tools refuse by name, and the end gate's *right
     author* judges every changed file the snapshot sees; what git ignores is build output and is
     not judged. **What a body reads of other processes:** `/proc` is readable, but landlock

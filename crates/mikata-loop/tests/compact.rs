@@ -458,3 +458,82 @@ async fn a_jump_past_the_stress_line_folds_before_it_checkpoints() {
     );
     let _ = fs::remove_dir_all(&root);
 }
+
+/// At three quarters of the stress line the body is told once to write down what is not durable, and
+/// told first that the ask goes on: a note that only spoke of a fresh start was read as the end.
+#[tokio::test]
+async fn the_note_of_a_filling_context_says_the_ask_goes_on() {
+    let root = std::env::temp_dir().join(format!("mikata-notice-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(root.join("world")).unwrap();
+    fs::write(root.join("world/f.txt"), "one\n").unwrap();
+    // Under 75% of an 8000-token line, then past it for three turns.
+    let script = [5_000, 6_200, 6_300, 6_400]
+        .iter()
+        .enumerate()
+        .map(|(i, &o)| {
+            let call = Block::ToolUse {
+                id: format!("t{i}"),
+                name: "read".into(),
+                input: json!({"path": "f.txt"}),
+            };
+            (vec![call], o)
+        })
+        .collect();
+    let (body, cx) = solo(&root.join("world"), "m");
+    let setup = Setup {
+        model: Arc::new(Jump {
+            script: Mutex::new(script),
+            folded_seen: Mutex::new(false),
+        }),
+        tools: registry(),
+        cx: cx
+            .with_sandbox(Sandbox::None("compaction test".into()))
+            .with_unguarded(true),
+        journal: Journal::new(root.join("run.jsonl")),
+        ledger: None,
+        prices: anthropic_prices().unwrap(),
+        caller: Caller {
+            session: "s".into(),
+            run: "r".into(),
+            body: "summoner".into(),
+            race: "summoner".into(),
+            commission: None,
+            prefix: 0,
+        },
+    };
+    let limits = Limits {
+        steps: 20,
+        stress_tokens: 8_000,
+        ..Limits::for_race(Race::Summoner)
+    };
+    let mut quiet = |_| {};
+    let ending = Run::new(body, limits, setup)
+        .ask("read it", &mut quiet)
+        .await;
+    let beats = Journal::<mikata_loop::Beat>::new(root.join("run.jsonl"))
+        .read()
+        .unwrap()
+        .rows;
+    let _ = fs::remove_dir_all(&root);
+    assert_eq!(ending, Ending::Answered("done".into()));
+    let notes: Vec<(usize, &String)> = beats
+        .iter()
+        .enumerate()
+        .filter_map(|(i, b)| match b {
+            mikata_loop::Beat::Note { text } if text.starts_with("[context]") => Some((i, text)),
+            _ => None,
+        })
+        .collect();
+    let [(at, note)] = notes[..] else {
+        panic!("told once: {notes:?}");
+    };
+    let turns = beats[..at]
+        .iter()
+        .filter(|b| matches!(b, mikata_loop::Beat::Model { .. }))
+        .count();
+    assert_eq!(turns, 2, "after the turn that passed the mark");
+    let goes_on = note.find("The ask is not over").expect("it goes on");
+    let write = note.find("what is left").expect("what to write down");
+    assert!(goes_on < write, "said first: {note}");
+}

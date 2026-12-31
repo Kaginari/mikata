@@ -211,7 +211,7 @@ Before every model call the loop reads four meters from the core, never from the
 |---|---|---|
 | steps | 200 an ask for the session's one body, or `steps.solo` (the lab's bodies have theirs by race, `steps.<race>`); one session may ask its own (`MIKATA_STEPS`, the board's *Steps*) | checkpoint, one salvage turn of ≤ 4096 tokens to write down what it learned |
 | wall clock | 60 minutes an ask, or `limits.session_minutes`; the clock starts with each ask, so a session left open between asks spends none of it; one session may ask its own (`MIKATA_MINUTES`, the board's *Clock*) | checkpoint, one salvage resume of ≤ 4096 tokens to land `@U`/`@F` |
-| context | an absolute line, `stress.context_tokens` (150k), never past 90% of the model's window (below); one session may ask its own (`MIKATA_CONTEXT`, the board's *Context line*, `mikata --context`) and move it while it runs (`/context <tokens>` in the terminal app, from the next safe point), refused past 90% of the window | at 60%: old tool outputs fold; at 75%: the body is told to write down what is not durable; at the line: a structured compaction, twice an ask, and the run goes on; after that a drain turn, then checkpoint, telling the human to break |
+| context | an absolute line, `stress.context_tokens` (150k), never past 90% of the model's window (below); one session may ask its own (`MIKATA_CONTEXT`, the board's *Context line*, `mikata --context`) and move it while it runs (`/context <tokens>` in the terminal app, from the next safe point), refused past 90% of the window | at 60%: old tool outputs fold; at 75%: the body is told that the ask goes on, and to put in a file what is written nowhere; at the line: a structured compaction, twice an ask, and the run goes on; after that a drain turn, then checkpoint, telling the human to break |
 | cost | your caps, in cache-weighted cost and in dollars ([Consumption](05-consumption.md)); in the lab a commission's `@BUDGET` is carved from them | what [Consumption](05-consumption.md) says each cap does |
 
 One model reply may take `limits.reply_tokens` tokens, 16,384 by default. A model that thinks before it answers spends its thinking from the same room, so a cap too
@@ -362,6 +362,85 @@ only when folding cannot bring the next request under the line. Between folds th
 sent only grows, and each turn reads it from the provider's cache
 ([Consumption](05-consumption.md)). The journal is never touched: compaction shapes only what is sent. A 40-step run whose
 history would be 150 KB sends at most about 55 KB a turn, and with the cache it is billed a third of its input.
+
+**A filling context is said, and the work goes on**: at 75% of the stress line the body is told
+once that the ask is not over, to answer only when it is done, and to put what it will need and is
+written nowhere in a file under `.mikata/tmp/`. A quarter of the line is still free then, room for
+many more turns. The note used to say only "write down now what is not durable, so it survives a
+fresh start", and bodies took it for the end: they saved their notes and answered with the work half
+done ([Bench](bench.md)).
+
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    darkMode: true
+    background: "#07050a"
+    fontFamily: "Inter, Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif"
+    fontSize: "15px"
+    primaryColor: "#3d2b40"
+    primaryTextColor: "#f5eff7"
+    primaryBorderColor: "#3d2b40"
+    secondaryColor: "#59405d"
+    secondaryTextColor: "#f5eff7"
+    secondaryBorderColor: "#59405d"
+    tertiaryColor: "#110c14"
+    tertiaryTextColor: "#f5eff7"
+    tertiaryBorderColor: "#3d2b40"
+    lineColor: "#ff168a"
+    textColor: "#f5eff7"
+    titleColor: "#f5eff7"
+    edgeLabelBackground: "#07050a"
+    clusterBkg: "#110c14"
+    clusterBorder: "#3d2b40"
+    noteBkgColor: "#ffb020"
+    noteTextColor: "#1a1205"
+    noteBorderColor: "#ffb020"
+    actorBkg: "#3d2b40"
+    actorBorder: "#3d2b40"
+    actorTextColor: "#f5eff7"
+    actorLineColor: "#59405d"
+    signalColor: "#ff655c"
+    signalTextColor: "#f5eff7"
+    labelBoxBkgColor: "#3d2b40"
+    labelBoxBorderColor: "#3d2b40"
+    labelTextColor: "#f5eff7"
+    loopTextColor: "#f5eff7"
+    activationBkgColor: "#ff168a"
+    activationBorderColor: "#ff168a"
+    sequenceNumberColor: "#07050a"
+    transitionColor: "#ff168a"
+    transitionLabelColor: "#f5eff7"
+    stateLabelColor: "#f5eff7"
+    stateBkg: "#3d2b40"
+    labelBackgroundColor: "#07050a"
+    compositeBackground: "#110c14"
+    compositeTitleBackground: "#3d2b40"
+    altBackground: "#110c14"
+    specialStateColor: "#b6f542"
+    innerEndBackground: "#b6f542"
+  flowchart:
+    wrappingWidth: 360
+---
+flowchart TB
+    W("the body works<br/>on the ask")
+    F("60% of the line<br/>old tool outputs fold")
+    N("75%, said once<br/>the ask is not over: go on,<br/>and put your notes in a file")
+    K("it works on, its notes<br/>under .mikata/tmp/")
+    C("the line<br/>a summary replaces the<br/>conversation, twice at most")
+    D("past that<br/>one last turn, then a checkpoint")
+    A(["the answer, once the work is done"])
+    W --> F --> N --> K
+    K -->|"most often"| A
+    K -->|"still filling"| C
+    C -->|"the run goes on"| A
+    C -->|"full a third time"| D
+    classDef good fill:#b6f542,stroke:#b6f542,stroke-width:1.5px,color:#10160a
+    classDef note fill:#ffb020,stroke:#ffb020,stroke-width:1.5px,color:#1a1205
+    class A good
+    class N note
+```
 
 **A full context compacts**: at the stress line, once folding cannot bring the next request
 under it, the body writes the summary that will replace the conversation — one turn, told to
