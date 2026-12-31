@@ -248,6 +248,13 @@ xychart-beta
   unit is now measured against. With DeepSeek, Mikata takes 2.6 times Maki's time, bare or not:
   the calls are as many, but DeepSeek writes about three times more a call. Sending it its own
   earlier reasoning is not why (without it, it wrote more in three tasks of four).
+- **The bare loop still holds on 1.5.1.** With Claude Haiku 5.5, on the same eight sqlglot fixes,
+  four runs each, side by side: bare 24 of 32, the defaults 25, and bare as it was in 1.4.0 24, at
+  $0.060, $0.060 and $0.065 a run. Half the runs of each took under about 445 seconds; bare's mean
+  is longer (577 against 426) because of two runs, one stuck in an endless loop it had written, one
+  waiting on a test run that had already ended. One task again goes to the defaults (4 of 4 against
+  1), another to bare (3 of 4 against 0). This many runs show only a loss of about seven passes or
+  more.
 - **A decision model cannot yet tell a run going nowhere.** TypeSafe's Jev, shown kept runs at 30,
   60 and 120 calls, ranked those that passed and those that failed no better than chance (0.52,
   0.53): no stop rule is built. Runs still going at 120 calls mostly passed (21 of 24).
